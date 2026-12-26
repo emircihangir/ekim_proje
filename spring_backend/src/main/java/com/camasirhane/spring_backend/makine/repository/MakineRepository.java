@@ -1,11 +1,16 @@
 package com.camasirhane.spring_backend.makine.repository;
 
 import com.camasirhane.spring_backend.makine.entity.Makine;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface MakineRepository extends JpaRepository<Makine, Long> {
 
@@ -18,4 +23,8 @@ public interface MakineRepository extends JpaRepository<Makine, Long> {
       order by m.id
       """)
   List<Makine> camasirhaneyeGoreListele(@Param("camasirhaneId") Long camasirhaneId);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select m from Makine m where m.id = :id")
+  Optional<Makine> degisiklikIcinKilitle(@Param("id") long id);
 }

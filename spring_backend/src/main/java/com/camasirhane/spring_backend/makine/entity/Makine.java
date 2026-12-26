@@ -48,6 +48,32 @@ public class Makine {
     this.durum = MakineDurumu.BOS;
   }
 
+  public MakineDurumGecmisi calistir(Long degistirenId) {
+    return durumDegistir(mevcutState().calistir(), degistirenId);
+  }
+
+  public MakineDurumGecmisi calismayiBitir(Long degistirenId) {
+    return durumDegistir(mevcutState().calismayiBitir(), degistirenId);
+  }
+
+  public MakineDurumGecmisi arizaBildir(Long degistirenId) {
+    return durumDegistir(mevcutState().arizaBildir(), degistirenId);
+  }
+
+  public MakineDurumGecmisi bakimiTamamla(Long degistirenId) {
+    return durumDegistir(mevcutState().bakimiTamamla(), degistirenId);
+  }
+
+  private MakineState mevcutState() {
+    return MakineState.of(durum);
+  }
+
+  private MakineDurumGecmisi durumDegistir(MakineDurumu yeniDurum, Long degistirenId) {
+    MakineDurumu oncekiDurum = this.durum;
+    this.durum = yeniDurum;
+    return new MakineDurumGecmisi(this.id, oncekiDurum, yeniDurum, degistirenId);
+  }
+
   public Long getId() {
     return id;
   }
