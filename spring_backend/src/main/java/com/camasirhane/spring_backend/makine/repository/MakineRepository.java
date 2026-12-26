@@ -27,4 +27,8 @@ public interface MakineRepository extends JpaRepository<Makine, Long> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select m from Makine m where m.id = :id")
   Optional<Makine> degisiklikIcinKilitle(@Param("id") long id);
+
+  @Lock(LockModeType.PESSIMISTIC_READ)
+  @Query("select m from Makine m where m.id = :id")
+  Optional<Makine> rezervasyonIcinKilitle(@Param("id") long id);
 }
