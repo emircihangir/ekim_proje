@@ -1,5 +1,7 @@
 package com.camasirhane.spring_backend.rezervasyon.entity;
 
+import com.camasirhane.spring_backend.common.SlotYapilandirmasi;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -28,8 +30,18 @@ public class Slot {
 
   protected Slot() {}
 
+  public Slot(long makineId, OffsetDateTime baslangic) {
+    this.makineId = makineId;
+    this.baslangic = baslangic;
+    this.bitis = baslangic.plus(SlotYapilandirmasi.ornek().varsayilanSlotSuresi());
+  }
+
   public Long getId() {
     return id;
+  }
+
+  public Long getMakineId() {
+    return makineId;
   }
 
   public OffsetDateTime getBaslangic() {

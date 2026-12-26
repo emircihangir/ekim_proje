@@ -1,17 +1,19 @@
 package com.camasirhane.spring_backend.rezervasyon.service;
 
-import com.camasirhane.spring_backend.rezervasyon.dto.SlotCevabi;
 import com.camasirhane.spring_backend.makine.MakineDurumSorgusu;
+import com.camasirhane.spring_backend.rezervasyon.dto.SlotCevabi;
+import com.camasirhane.spring_backend.rezervasyon.entity.Slot;
 import com.camasirhane.spring_backend.rezervasyon.repository.SlotRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class SlotService {
@@ -24,6 +26,18 @@ public class SlotService {
   public SlotService(MakineDurumSorgusu makineDurumSorgusu, SlotRepository slotRepository) {
     this.makineDurumSorgusu = makineDurumSorgusu;
     this.slotRepository = slotRepository;
+  }
+
+  @Transactional
+  public SlotCevabi slotOlustur(long makineId, OffsetDateTime baslangic) {
+    if (makineId <= 0 || baslangic == null) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+    }
+    if (makineDurumSorgusu.slotSorgulamaDurumu(makineId) == MakineDurumSorgusu.Sonuc.BULUNAMADI) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Makine bulunamadı.");
+    }
+    Slot slot = slotRepository.saveAndFlush(new Slot(makineId, baslangic));
+    return new SlotCevabi(slot.getId(), slot.getBaslangic(), slot.getBitis());
   }
 
   @Transactional(readOnly = true)
