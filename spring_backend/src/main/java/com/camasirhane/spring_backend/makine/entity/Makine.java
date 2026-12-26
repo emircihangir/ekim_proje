@@ -41,6 +41,13 @@ public class Makine {
 
   protected Makine() {}
 
+  public Makine(Long camasirhaneId, MakineTuru tur, String kod) {
+    this.camasirhaneId = camasirhaneId;
+    this.tur = tur;
+    this.kod = kod;
+    this.durum = MakineDurumu.BOS;
+  }
+
   public Long getId() {
     return id;
   }

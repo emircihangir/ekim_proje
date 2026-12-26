@@ -28,6 +28,19 @@ public class MakineTuru {
 
   protected MakineTuru() {}
 
+  public MakineTuru(
+      String ad,
+      BigDecimal kapasiteKg,
+      int varsayilanSureDk,
+      int slotSuresiDk,
+      BigDecimal ucret) {
+    this.ad = ad;
+    this.kapasiteKg = kapasiteKg;
+    this.varsayilanSureDk = varsayilanSureDk;
+    this.slotSuresiDk = slotSuresiDk;
+    this.ucret = ucret;
+  }
+
   public Long getId() {
     return id;
   }
