@@ -6,31 +6,35 @@
 
 ```json
 [
-  { "id": 1, "ad": "CM-01", "tur": "CAMASIR", "durum": "BOS" },
-  { "id": 2, "ad": "KM-01", "tur": "KURUTMA", "durum": "BOS" }
+  {
+    "id": 1,
+    "ad": "CM-01",
+    "tur": "CAMASIR",
+    "durum": "BOS",
+    "rezervasyonlar": [
+      {
+        "slotId": 1001,
+        "baslangic": "2026-12-14T10:00:00+03:00",
+        "bitis": "2026-12-14T11:00:00+03:00"
+      }
+    ]
+  },
+  { "id": 2, "ad": "KM-01", "tur": "KURUTMA", "durum": "BOS", "rezervasyonlar": [] }
 ]
 ```
 
 `ad`, ekranda gösterilen makine kodudur. `tur`, `makine_turu.ad` alanından gelir. `durum` `BOS`, `CALISIYOR` veya `ARIZALI` olabilir. Liste makine kimliğine göre sıralanır.
 
+`rezervasyonlar`, makinenin bitiş zamanı henüz gelmemiş `AKTIF` rezervasyonlarını başlangıç zamanına göre sıralar. Saatler Türkiye saatiyle ve ofsetli ISO 8601 biçiminde döner. Her öğe `slotId`, `baslangic` ve `bitis` içerir. Uygun rezervasyon yoksa `[]` döner. `durum` makinenin fiziksel durumunu gösterir.
+
 Makinesi olmayan bir çamaşırhane için `200 OK` ve `[]` döner. `camasirhaneId` eksikse veya sayı olarak okunamıyorsa `400 Bad Request` döner.
 
 ## Yerel örnek verisi
 
-Boş veritabanına `veri_tabani/sql/` altındaki 01–03 dosyalarını ve `veri_tabani/ornek_ortak_veri.sql` dosyasını sırayla yükleyin. Ardından şu kayıtları ekleyin:
+Boş bir yerel veritabanına `veri_tabani/schema.sql` ve `veri_tabani/ornek_veri.sql` dosyalarını sırayla yükleyin. Örnek veri, makine `1` için ertesi gün 10.00–11.00 aralığında boş `1001` slotunu oluşturur.
 
-```sql
-insert into makine_turu (ad, kapasite_kg, varsayilan_sure_dk, slot_suresi_dk)
-values ('CAMASIR', 8, 45, 60), ('KURUTMA', 8, 40, 60);
+1. `GET /api/makineler?camasirhaneId=1` çağrısında iki makinenin de `rezervasyonlar` alanı `[]` olmalıdır.
+2. [Rezervasyon API'sindeki](rezervasyon.md) öğrenci oturumu ile `1001` slotunu ayırın. Aynı makine listeleme isteğinde makine `1` için bir rezervasyon ve `BOS` durumu görünmelidir. Makine `2` için dizi boş kalmalıdır.
+3. Oluşturulan rezervasyonu iptal edin. Makine `1` için `rezervasyonlar` yeniden `[]` olmalıdır.
 
-insert into makine (camasirhane_id, makine_turu_id, kod)
-select 1, id, case ad when 'CAMASIR' then 'CM-01' else 'KM-01' end
-from makine_turu
-where ad in ('CAMASIR', 'KURUTMA')
-order by id;
-
-insert into camasirhane (blok_id, ad, kat, acilis_saati, kapanis_saati)
-values (1, 'Boş Çamaşırhane', 0, '08:00', '22:00');
-```
-
-Spring Boot çalışırken `camasirhaneId=1` ile iki kaydı, `camasirhaneId=2` ile `[]` yanıtını kontrol edin.
+Bu örnek veride `camasirhaneId=2` ile yapılan listeleme `[]` döner.
