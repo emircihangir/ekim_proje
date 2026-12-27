@@ -2,8 +2,8 @@
 -- Bu dosya ortak demo kayıtlarını da içerir.
 begin;
 
-insert into public.yurt (id, ad, adres, kapasite)
-values (1, 'Örnek Öğrenci Yurdu', 'Örnek Kampüs', 120);
+insert into public.yurt (id, tur, ad, adres, kapasite)
+values (1, 'YURT', 'Örnek Öğrenci Yurdu', 'Örnek Kampüs', 120);
 
 insert into public.blok (id, yurt_id, ad, kat_sayisi)
 values (1, 1, 'A Blok', 3);
@@ -18,13 +18,13 @@ insert into public.rol (id, ad)
 values (1, 'OGRENCI'), (2, 'GOREVLI'), (3, 'YONETICI');
 
 -- ornek_ortak_veri.sql ile aynı hesaplar. Parolalar arayuz/api/oturum.md dosyasındadır.
-insert into public.kullanici (id, rol_id, oda_id, ad, soyad, eposta, sifre_hash)
+insert into public.kullanici (id, rol_id, oda_id, yurt_id, ad, soyad, eposta, sifre_hash)
 values
-    (101, 1, 1, 'Öğrenci', 'A', 'ogrenci.a@example.com',
+    (101, 1, 1, null, 'Öğrenci', 'A', 'ogrenci.a@example.com',
      '4dafb123f4d95a2008525ea2bf8686c63f7a652de40d3aa0a5c806c3c49de7070da3d69d64d9e6807c1f1a8ea28ef67a'),
-    (102, 1, 1, 'Öğrenci', 'B', 'ogrenci.b@example.com',
+    (102, 1, 1, null, 'Öğrenci', 'B', 'ogrenci.b@example.com',
      'b576d699c6150d95ae72d32430050584a0a5701c04c518fbba74436252de16b659aae8d0f4341cbcca0370b0d01917fa'),
-    (103, 3, null, 'Demo', 'Yönetici', 'yonetici@example.com',
+    (103, 3, null, 1, 'Demo', 'Yönetici', 'yonetici@example.com',
      '47b939ed78acfd688fb7aa701751c2e012d20d751b5ee3b8ffaa0f3c7e0ffa20e20d2dbd0839b221eb600f8ec7acc9d7');
 
 insert into public.makine_turu (id, ad, kapasite_kg, varsayilan_sure_dk, slot_suresi_dk)
