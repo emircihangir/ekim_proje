@@ -1,6 +1,6 @@
 # Çamaşırhane veritabanı
 
-Uygulama PostgreSQL kullanır. Spring Boot tabloları otomatik oluşturmaz (`ddl-auto: none`). İlk kurulumda [schema.sql](schema.sql) dosyasını çalıştırın. Bu dosya [sql/](sql/) klasöründeki 01–05 betiklerini birleştirir ve 20 tablo, 3 tetikleyici, 2 prosedür, 1 görünüm ve 1 materyalize görünüm oluşturur.
+Uygulama PostgreSQL kullanır. Spring Boot tabloları otomatik oluşturmaz (`ddl-auto: none`). İlk kurulumda [schema.sql](schema.sql) dosyasını çalıştırın. Bu dosya [sql/](sql/) klasöründeki 01–05 betiklerini birleştirir ve 21 tablo, 3 tetikleyici, 2 prosedür, 1 görünüm ve 1 materyalize görünüm oluşturur.
 
 Tabloların ilişkilerini [ER diyagramında](er_diyagrami.md), demo hesaplarının giriş bilgilerini [oturum belgesinde](../arayuz/api/oturum.md) bulabilirsiniz.
 

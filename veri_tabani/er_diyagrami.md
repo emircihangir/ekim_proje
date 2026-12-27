@@ -1,6 +1,6 @@
 # Veritabanı ER diyagramı
 
-Bu diyagram, [birleşik şemadaki](schema.sql) 20 tabloyu ve yabancı anahtarlarını gösterir.
+Bu diyagram, [birleşik şemadaki](schema.sql) 21 tabloyu ve yabancı anahtarlarını gösterir.
 
 ```mermaid
 erDiagram
@@ -9,6 +9,13 @@ erDiagram
     blok ||..o{ camasirhane : blok_id
     rol ||..o{ kullanici : rol_id
     oda |o..o{ kullanici : oda_id
+    camasirhane |o..o{ kullanici : camasirhane_id
+    yurt |o..o{ kullanici : yurt_id
+
+    yurt ||..o{ davet : yurt_id
+    rol ||..o{ davet : rol_id
+    oda |o..o{ davet : oda_id
+    camasirhane |o..o{ davet : camasirhane_id
 
     camasirhane ||..o{ makine : camasirhane_id
     makine_turu ||..o{ makine : makine_turu_id
@@ -56,6 +63,15 @@ erDiagram
         bigint id PK
         bigint rol_id FK
         bigint oda_id FK
+        bigint camasirhane_id FK
+        bigint yurt_id FK
+    }
+    davet {
+        bigint id PK
+        bigint yurt_id FK
+        bigint rol_id FK
+        bigint oda_id FK
+        bigint camasirhane_id FK
     }
     makine_turu {
         bigint id PK
@@ -121,7 +137,8 @@ erDiagram
     }
 ```
 
-- `kullanici.oda_id` sütunu boş olabilir. Öğrenci rolündeki kullanıcı için oda bağlantısı zorunludur.
+- Kullanıcının rolü bağlantısını belirler: öğrenci yalnızca `oda_id`, görevli yalnızca `camasirhane_id`, yönetici yalnızca `yurt_id` taşır. Diğer iki alan boş olmak zorundadır.
+- `davet` yalnızca öğrenci ve görevli için oluşturulur. Öğrenci davetinde yalnızca `oda_id`, görevli davetinde yalnızca `camasirhane_id` doludur. Hedefin `yurt_id` ile gösterilen kuruma ait olduğunu veritabanı değil sunucu denetler.
 - `makine_durum_gecmisi.degistiren_id` boş olabilir. İlgili kullanıcı silinirse geçmiş satırı korunur ve bu alan boşaltılır.
 - Bir slotun birden çok rezervasyon kaydı olabilir. Kısmi benzersiz indeks bunlardan en fazla birinin `AKTIF` olmasına izin verir.
 - `bildirim.slot_id` boş olabilir. İlgili slot silinirse bildirim korunur ve bu alan boşaltılır.
