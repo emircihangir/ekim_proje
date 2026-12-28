@@ -1,6 +1,6 @@
 # Rezervasyon API örnekleri
 
-Bu belge TODO 05 için hazırlanan ve TODO 13'te yerel API uygulamasıyla doğrulanan istek ve cevap sözleşmesini tanımlar. Dört uç nokta, gerçek PostgreSQL üzerinde Spring MVC entegrasyon testleriyle kontrol edilmiştir. Aşağıdaki kimlikler ve tarihler okunabilir demo örnekleridir; yeni kayıtlardaki kimlikler değişebilir. Bir alan değişirse bu belge aynı PR'da güncellenmeli ve Beyza Mazıcı'ya bildirilmelidir.
+Bu belge TODO 05 için hazırlanan ve TODO 13'te yerel API uygulamasıyla doğrulanan istek ve cevap sözleşmesini tanımlar. İlk dört uç nokta, gerçek PostgreSQL üzerinde Spring MVC entegrasyon testleriyle kontrol edilmiştir. Aşağıdaki kimlikler ve tarihler okunabilir demo örnekleridir; yeni kayıtlardaki kimlikler değişebilir. Bir alan değişirse bu belge aynı PR'da güncellenmeli ve Beyza Mazıcı'ya bildirilmelidir.
 
 ## Ortak kurallar ve demo verisi
 
@@ -18,6 +18,7 @@ Bu belge TODO 05 için hazırlanan ve TODO 13'te yerel API uygulamasıyla doğru
 | `POST /api/rezervasyonlar` | Slotu rezerve et | `201 Created` |
 | `GET /api/rezervasyonlarim` | Oturumdaki öğrencinin rezervasyonları | `200 OK` |
 | `DELETE /api/rezervasyonlar/{id}` | Kendi rezervasyonunu iptal et | `204 No Content` |
+| `GET /api/rezervasyonlar/akisi` | Çamaşırhanedeki rezervasyon değişikliklerini canlı izle | `200 OK`, açık kalan akış |
 
 ## 1. Makinenin boş saatlerini listele
 
@@ -170,6 +171,65 @@ HTTP/1.1 403 Forbidden
 ```
 
 A'nın rezervasyonu korunur. Bu sözleşme `403` için bir hata gövdesi alanı sabitlemez; Flutter HTTP durum kodunu kullanır.
+
+## 5. Rezervasyon değişikliklerini canlı izle
+
+Bu uç nokta Server-Sent Events (SSE) kullanır. Bağlantı açık kalır; sunucu, öğrencinin çamaşırhanesinde bir rezervasyon oluşturulduğunda veya iptal edildiğinde olay gönderir.
+
+### İstek
+
+```http
+GET /api/rezervasyonlar/akisi HTTP/1.1
+Host: localhost:8080
+Authorization: Bearer <ogrenci_A_token>
+Accept: text/event-stream
+```
+
+Çamaşırhane oturumdan alınır, parametre olarak gönderilmez. Aynı öğrenci birden fazla cihazdan bağlanabilir.
+
+```bash
+curl -N -H "Authorization: Bearer <ogrenci_A_token>" http://localhost:8080/api/rezervasyonlar/akisi
+```
+
+### Cevap: `200 OK`, `Content-Type: text/event-stream`
+
+```text
+event:hazir
+data: {"camasirhaneId":1}
+
+event:rezervasyon-degisti
+data: {"camasirhaneId":1,"makineId":1,"slotId":1001,"islem":"OLUSTURULDU"}
+
+:canli
+
+```
+
+Her ileti boş satırla biter. İki nokta ile başlayan satırlar SSE yorumudur ve veri taşımaz.
+
+| İleti | Ne zaman gelir | İstemci ne yapar |
+|---|---|---|
+| `hazir` | Bağlantı kurulunca bir kez | Makine ve saat listelerini sunucudan alır |
+| `rezervasyon-degisti` | Rezervasyon veya iptal kaydedildikten sonra | Makine listesini ve ilgili makine açıksa boş saatleri yeniler |
+| `:canli` yorumu | 20 saniye boyunca olay yoksa | Yok sayar; bağlantının açık olduğunu gösterir |
+
+`rezervasyon-degisti` verisinin alanları:
+
+| Alan | JSON türü | Anlamı |
+|---|---|---|
+| `camasirhaneId` | number | Değişikliğin olduğu çamaşırhane |
+| `makineId` | number | Slotun bağlı olduğu makine |
+| `slotId` | number | Durumu değişen zaman dilimi |
+| `islem` | string | `OLUSTURULDU` veya `IPTAL_EDILDI` |
+
+Başarısız istekler, örneğin `409 / SLOT_DOLU`, olay üretmez.
+
+### Hatalar ve bağlantının kapanması
+
+- Eksik veya geçersiz token `401 Unauthorized` alır.
+- Öğrenci olmayan rol veya çamaşırhanesi olmayan öğrenci `403 Forbidden` alır.
+- Oturum süresi dolunca sunucu akışı en geç 20 saniye içinde kapatır. Yeniden bağlanma isteği `401` alır.
+- Olayları okuyamayacak kadar geride kalan cihazın bağlantısı kapatılır.
+- Bağlantı yokken oluşan olaylar saklanmaz. İstemci yeniden bağlanıp `hazir` geldiğinde listeleri baştan almalıdır.
 
 ## Rezervasyon cevap alanları
 
