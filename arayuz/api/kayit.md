@@ -1,7 +1,5 @@
 # Davet ve kayıt API'si
 
-> **Durum:** `POST /api/gorevliler` henüz yazılmadı. Belge, U2 görevinde uygulanacak sözleşmedir.
-
 Yönetici bir oda veya çamaşırhane için davet kodu üretir. Öğrenci veya görevli bu kodla kendi hesabını açar.
 
 | Çağrı | İş | Oturum | Başarılı cevap |
@@ -92,7 +90,7 @@ Bütün alanlar zorunludur ve metin alanları yalnızca boşluktan oluşamaz.
 { "kullaniciId": 104 }
 ```
 
-Oda veya çamaşırhane davetten alınır, istekte gönderilmez. Hesabın açılması ve davetin tüketilmesi tek transaction içinde yapılır. Kullanıcı ardından [`POST /api/oturum`](oturum.md) ile giriş yapar.
+Oda veya çamaşırhane davetten alınır, istekte gönderilmez. Hesabın açılması ve davetin tüketilmesi tek transaction içinde yapılır. Kullanıcı ardından [`POST /api/oturum`](oturum.md) ile giriş yapar. Görevlinin giriş yanıtındaki `camasirhaneId`, davetteki çamaşırhanedir; görevli yalnızca orada [bakım kaydedebilir](ariza.md#bakım-kaydet).
 
 ## Hata cevapları
 

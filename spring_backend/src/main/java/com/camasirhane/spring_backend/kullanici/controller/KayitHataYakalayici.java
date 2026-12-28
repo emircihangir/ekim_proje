@@ -24,7 +24,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * listeye eklenir.
  */
 @RestControllerAdvice(
-    assignableTypes = {KurumController.class, DavetController.class, OgrenciController.class})
+    assignableTypes = {
+      KurumController.class,
+      DavetController.class,
+      OgrenciController.class,
+      GorevliController.class
+    })
 public class KayitHataYakalayici {
 
   /** Birden fazla alan hatalıysa istekteki sıraya göre ilkinin mesajı döner. */

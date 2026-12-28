@@ -73,6 +73,16 @@ public class KullaniciRepository {
   }
 
   /**
+   * Görevliyi yalnızca çamaşırhanesine bağlı olarak ekler.
+   *
+   * @throws EpostaKayitliException e-posta başka bir hesapta kayıtlıysa
+   */
+  public long gorevliEkle(
+      long camasirhaneId, String ad, String soyad, String eposta, String sifreHash) {
+    return ekle(KullaniciRolu.GOREVLI, null, camasirhaneId, null, ad, soyad, eposta, sifreHash);
+  }
+
+  /**
    * Yinelenen e-postayı benzersiz indeks engeller, böylece aynı anda gelen iki istekten de yalnız
    * biri kayıt oluşturur.
    */
