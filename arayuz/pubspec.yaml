@@ -13,5 +13,18 @@ dependencies:
   http: ^1.2.2
   material_ui: ^1.13.0
 
+dev_dependencies:
+  flutter_launcher_icons: ^0.14.4
+
 flutter:
   uses-material-design: true
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/launcher/icon.png
+  adaptive_icon_background: "#123C32"
+  adaptive_icon_foreground: assets/launcher/foreground.png
+  # I1 ön planında güvenli alan payı zaten var.
+  adaptive_icon_foreground_inset: 0
+  remove_alpha_ios: true
