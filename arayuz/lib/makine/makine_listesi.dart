@@ -131,7 +131,12 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
     });
   }
 
-  Future<void> _makineleriYukle() => _yenileme.yenile(_makineleriGetir);
+  Future<void> _makineleriYukle() {
+    final oturum = widget.api.oturum;
+    return _yenileme.yenile(() async {
+      if (mounted && widget.api.oturum == oturum) await _makineleriGetir();
+    });
+  }
 
   Future<void> _makineleriGetir() async {
     if (!mounted) return;

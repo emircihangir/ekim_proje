@@ -163,11 +163,17 @@ class _DavetEkraniState extends State<DavetEkrani> {
                     icon: const Icon(Icons.copy_rounded),
                     label: const Text('Kodu kopyala'),
                     onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: davet.kod));
+                      String mesaj;
+                      try {
+                        await Clipboard.setData(ClipboardData(text: davet.kod));
+                        mesaj = 'Davet kodu kopyalandı.';
+                      } on Exception {
+                        mesaj =
+                            'Panoya erişilemedi. Kodu seçip elle kopyalayın.';
+                      }
                       if (!mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Davet kodu kopyalandı.')),
-                      );
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text(mesaj)));
                     },
                   ),
                 ],

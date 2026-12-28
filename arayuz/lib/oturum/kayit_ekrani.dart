@@ -123,12 +123,14 @@ class _KayitEkraniState extends State<KayitEkrani> {
               )) {
             return 'Davet kodundaki 16 harf ve rakamı kontrol edin.';
           }
-          if (sinir != null && metin.length > sinir)
+          if (sinir != null && metin.length > sinir) {
             return 'En fazla $sinir karakter girin.';
+          }
           if (ad == 'kapasite') {
             final sayi = int.tryParse(metin, radix: 10);
-            if (sayi == null || sayi < 1 || sayi > 2147483647)
+            if (sayi == null || sayi < 1 || sayi > 2147483647) {
               return 'Pozitif bir tam sayı girin.';
+            }
           }
           if (ad == 'eposta' &&
               !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(metin)) {
@@ -137,8 +139,9 @@ class _KayitEkraniState extends State<KayitEkrani> {
           if (ad == 'sifre' && (deger!.length < 8 || deger.length > 128)) {
             return 'Şifreniz 8–128 karakter olmalı.';
           }
-          if (ad == 'tekrar' && deger != _alanlar['sifre']!.text)
+          if (ad == 'tekrar' && deger != _alanlar['sifre']!.text) {
             return 'Şifreler eşleşmiyor.';
+          }
           return null;
         },
       ),

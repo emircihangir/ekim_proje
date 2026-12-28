@@ -13,6 +13,7 @@ class RezervasyonAkisi {
   final void Function() oturumBitti;
   final _olaylar = StreamController<int?>.broadcast();
   http.Client? _istemci;
+  StreamIterator<String>? _satirlar;
   Timer? _tekrar;
   int _bekleme = 1;
 
@@ -29,13 +30,16 @@ class RezervasyonAkisi {
   void kapat() {
     if (_olaylar.isClosed) return;
     _tekrar?.cancel();
+    // Web istemcisinde yanıt başlıkları geldikten sonra gövdeyi ayrıca iptal et.
+    unawaited(_satirlar?.cancel());
     _istemci?.close();
     _olaylar.close();
   }
 
   Future<void> baslat() async {
     if (_olaylar.isClosed || _istemci != null) return;
-    final istemci = _istemci = http.Client();
+    final istemci = http.Client();
+    _istemci = istemci;
     try {
       final istek = http.Request('GET', adres)
         ..headers.addAll({
@@ -63,8 +67,11 @@ class RezervasyonAkisi {
             .transform(const LineSplitter());
         var olay = '';
         final veri = <String>[];
-        await for (final satir in satirlar) {
+        final okuyucu = StreamIterator(satirlar);
+        _satirlar = okuyucu;
+        while (await okuyucu.moveNext()) {
           if (_olaylar.isClosed) return;
+          final satir = okuyucu.current;
           if (satir.isEmpty) {
             _ilet(olay, veri.join('\n'));
             olay = '';
@@ -79,6 +86,7 @@ class RezervasyonAkisi {
     } on Exception {
       // Geçici ağ hatasında aşağıdaki zamanlayıcı yeniden dener.
     } finally {
+      _satirlar = null;
       istemci.close();
       _istemci = null;
       if (!_olaylar.isClosed) {
@@ -93,8 +101,9 @@ class RezervasyonAkisi {
     try {
       final veri = jsonDecode(metin);
       if (veri is! Map<String, dynamic> ||
-          veri['camasirhaneId'] != camasirhaneId)
+          veri['camasirhaneId'] != camasirhaneId) {
         return;
+      }
       if (olay == 'hazir') {
         _bekleme = 1;
         _olaylar.add(null);

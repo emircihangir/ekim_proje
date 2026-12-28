@@ -7,7 +7,12 @@ Yurt Çamaşırhane Sıra ve Rezervasyon Sistemi için Flutter arayüzü.
 | Ekran / İşlem | Uç Nokta |
 | --- | --- |
 | Giriş | `POST /api/oturum` |
+| Kurum ve ilk yönetici kaydı | `POST /api/kurumlar` |
+| Yönetici için oda ve çamaşırhane listesi | `GET /api/davetler/hedefler` |
+| Tek kullanımlık davet oluşturma | `POST /api/davetler` |
+| Davetle öğrenci veya görevli kaydı | `POST /api/ogrenciler`, `POST /api/gorevliler` |
 | Makine listesi | `GET /api/makineler?camasirhaneId={id}` |
+| Öğrencinin canlı rezervasyon akışı | `GET /api/rezervasyonlar/akisi` (SSE) |
 | Boş saatler | `GET /api/makineler/{makineId}/slotlar?tarih=YYYY-MM-DD` |
 | Rezervasyon oluşturma | `POST /api/rezervasyonlar` |
 | Rezervasyonlarım | `GET /api/rezervasyonlarim` |
@@ -18,6 +23,15 @@ Yurt Çamaşırhane Sıra ve Rezervasyon Sistemi için Flutter arayüzü.
 | Bildirimlerim | `GET /api/bildirimlerim` |
 | Arıza bildirme | `POST /api/arizalar` |
 | Yönetici raporu | `GET /api/raporlar/ozet` |
+
+## Kayıt ve canlı rezervasyon demosu
+
+1. **Kurum kaydı** ile ilk yöneticiyi, bloğu, odayı ve çamaşırhaneyi oluşturun. Kayıt tamamlanınca e-posta adresi giriş formuna taşınır.
+2. Yönetici hesabıyla giriş yapın. Raporda **Davet oluştur** seçeneğini açın. Öğrenci için odayı, görevli için çamaşırhaneyi seçin. Her kodu ekrandan ayrılmadan kopyalayın. Kod tek kullanımlıktır ve 24 saat geçerlidir.
+3. Giriş ekranında **Öğrenci kaydı** veya **Görevli kaydı** ile ilgili daveti kullanın. Öğrenci dört sekmeye, görevli atandığı çamaşırhanenin makine listesine ulaşır.
+4. Yeni kurumda henüz makine bulunmayabilir. Canlı güncellemeyi görmek için [örnek verileri ve iki öğrenci hesabını](api/oturum.md#yerel-demo-hesapları) kullanın. B öğrencisi Makineler ekranındayken A, CM-01 için yarın 10.00–11.00 saatini ayırsın. B'nin ekranında yaklaşan rezervasyon görünür. B boş saatleri açtığında bu saat listede yoktur. A iptal ettiğinde aynı saat B'nin listesine geri gelir.
+
+[Kurum kaydı](api/kurumlar.md) · [Davet ve kayıt kuralları](api/kayit.md) · [Canlı akış](api/rezervasyon.md#5-rezervasyon-değişikliklerini-canlı-izle)
 
 ## Sunucu Adresi Yapılandırması
 

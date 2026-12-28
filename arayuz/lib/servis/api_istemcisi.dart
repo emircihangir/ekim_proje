@@ -27,6 +27,8 @@ class ApiIstemcisi {
   String _tabanAdres;
   OturumBilgisi? _oturum;
   RezervasyonAkisi? _akis;
+  final Map<int, String> _makineAdlari = {};
+  List<Makine> _sonMakineler = const [];
 
   Stream<int?>? get rezervasyonDegisiklikleri => _akis?.degisiklikler;
 
@@ -35,7 +37,7 @@ class ApiIstemcisi {
     final id = bilgi?.camasirhaneId;
     if (bilgi == null || !bilgi.ogrenciMi || id == null) return null;
     _akis?.kapat();
-    final akis = _akis = RezervasyonAkisi(
+    final akis = RezervasyonAkisi(
       adres: _uri('/api/rezervasyonlar/akisi'),
       token: bilgi.token,
       camasirhaneId: id,
@@ -45,11 +47,10 @@ class ApiIstemcisi {
         giriseDon();
       },
     );
+    _akis = akis;
     unawaited(akis.baslat());
     return akis;
   }
-  final Map<int, String> _makineAdlari = {};
-  List<Makine> _sonMakineler = const [];
 
   ApiIstemcisi({
     http.Client? httpIstemcisi,
