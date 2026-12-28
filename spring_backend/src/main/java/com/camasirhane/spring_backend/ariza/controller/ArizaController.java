@@ -43,7 +43,7 @@ public class ArizaController {
         return arizaServisi.arizaAc(authorization, istek);
     }
 
-    /** Görevli veya yönetici bakım kaydeder, arıza kapanır ve makine {@code BOS} olur. */
+    /** Görevli kendi çamaşırhanesinde, yönetici kendi kurumunda bakım kaydeder; arıza kapanır, makine {@code BOS} olur. */
     @PostMapping("/{id}/bakim")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void bakimKaydet(

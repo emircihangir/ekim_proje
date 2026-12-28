@@ -38,9 +38,9 @@ Content-Type: application/json
 {"aciklama":"Su giriş filtresi değiştirildi."}
 ```
 
-Yoldaki `1`, arıza bildirme yanıtındaki `id` değeridir. Görevli ve yönetici bu çağrıyı yapabilir. Başarılı işlem arızayı kapatır ve makineyi aynı transaction içinde `BOS` durumuna geçirir.
+Yoldaki `1`, arıza bildirme yanıtındaki `id` değeridir. Görevli yalnızca atandığı çamaşırhanedeki, yönetici yalnızca kendi kurumundaki makineler için bakım kaydedebilir. Çamaşırhane ve kurum oturumdan alınır, istekte gönderilmez. Başarılı işlem arızayı kapatır ve makineyi aynı transaction içinde `BOS` durumuna geçirir.
 
-Yetkili kullanıcıya gövdesiz `204 No Content`, öğrenciye `403 Forbidden` döner. Arıza zaten kapalıysa çağrı yine `204` döner; ikinci bakım kaydı açılmaz ve makine durumu değişmez.
+Yetkili kullanıcıya gövdesiz `204 No Content`, öğrenciye `403 Forbidden` döner. Başka çamaşırhanenin görevlisi ve başka kurumun yöneticisi de `403` alır; bu durumda bakım kaydı açılmaz, arıza ve makine durumu değişmez. Arıza zaten kapalıysa yetkili kullanıcının çağrısı yine `204` döner; ikinci bakım kaydı açılmaz ve makine durumu değişmez.
 
 ## Hata cevapları
 
@@ -48,7 +48,7 @@ Yetkili kullanıcıya gövdesiz `204 No Content`, öğrenciye `403 Forbidden` d�
 |---|---|---|
 | `400 Bad Request` | `makineId` eksik, sıfır veya negatif; `aciklama` eksik veya boş; JSON bozuk | Yoldaki `id` sıfır, negatif veya sayı değil; `aciklama` eksik veya boş; JSON bozuk |
 | `401 Unauthorized` | Token eksik veya geçersiz | Token eksik veya geçersiz |
-| `403 Forbidden` | Görevli veya yönetici oturumu | Öğrenci oturumu |
+| `403 Forbidden` | Görevli veya yönetici oturumu | Öğrenci oturumu; arıza görevlinin çamaşırhanesinde veya yöneticinin kurumunda değil |
 | `404 Not Found` | Makine bulunamadı | Arıza bulunamadı |
 | `409 Conflict` | Makine `ARIZALI` veya `CALISIYOR` | Arıza açık ama makine `ARIZALI` değil |
 
@@ -70,4 +70,5 @@ Hata gövdesi Spring'in varsayılan biçimindedir:
 1. Boş slotu olan makine için öğrenci olarak arıza kaydedin.
 2. Aynı makinenin boş slotunu rezerve etmeyi deneyin. `409 Conflict` ve `MAKINE_ARIZALI` hata kodunu bekleyin.
 3. Öğrencinin bakım çağrısında `403`, yöneticinin çağrısında `204` aldığını doğrulayın.
-4. Makinenin `BOS` göründüğünü ve aynı boş slota rezervasyon isteğinin `201 Created` döndüğünü kontrol edin.
+4. Başka bir çamaşırhanedeki arıza için görevlinin, başka bir kurumdaki arıza için yöneticinin `403` aldığını ve arızanın `ACIK` kaldığını doğrulayın.
+5. Makinenin `BOS` göründüğünü ve aynı boş slota rezervasyon isteğinin `201 Created` döndüğünü kontrol edin.
