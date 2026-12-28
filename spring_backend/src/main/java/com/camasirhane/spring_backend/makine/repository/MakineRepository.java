@@ -14,6 +14,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface MakineRepository extends JpaRepository<Makine, Long> {
 
+  @Query("select m.camasirhaneId from Makine m where m.id = :id")
+  Optional<Long> camasirhaneIdGetir(@Param("id") long id);
+
   @Query(
       """
       select m

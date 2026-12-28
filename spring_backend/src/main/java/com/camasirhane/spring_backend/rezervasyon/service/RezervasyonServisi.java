@@ -1,6 +1,8 @@
 package com.camasirhane.spring_backend.rezervasyon.service;
 
 import com.camasirhane.spring_backend.makine.MakineDurumSorgusu;
+import com.camasirhane.spring_backend.rezervasyon.RezervasyonDegisti;
+import com.camasirhane.spring_backend.rezervasyon.RezervasyonDegisti.Islem;
 import com.camasirhane.spring_backend.rezervasyon.SlotBosaldi;
 import com.camasirhane.spring_backend.rezervasyon.dto.RezervasyonCevabi;
 import com.camasirhane.spring_backend.rezervasyon.entity.Rezervasyon;
@@ -53,7 +55,9 @@ public class RezervasyonServisi implements RezervasyonIslemleri, RezervasyonSahi
             throw new RezervasyonCakismasi("SLOT_DOLU");
         }
         try {
-            return RezervasyonCevabi.from(rezervasyonlar.saveAndFlush(new Rezervasyon(slot, kullaniciId)));
+            Rezervasyon rezervasyon = rezervasyonlar.saveAndFlush(new Rezervasyon(slot, kullaniciId));
+            commitSonrasiYayinla(slot, Islem.OLUSTURULDU);
+            return RezervasyonCevabi.from(rezervasyon);
         } catch (DataIntegrityViolationException hata) {
             // Slot kilidini kullanmayan başka bir yazıcı olsa da indeks hatası 409 olur.
             if (hata.getMostSpecificCause() instanceof SQLException sql
@@ -88,14 +92,23 @@ public class RezervasyonServisi implements RezervasyonIslemleri, RezervasyonSahi
         if (rezervasyon.getDurum() != RezervasyonDurumu.AKTIF) {
             return;
         }
-        long slotId = rezervasyon.getSlot().getId();
         rezervasyon.iptalEt();
         rezervasyonlar.flush();
-        // Rollback durumunda bildirim yoktur; kuyruk dinleyicisi olmadan da çalışır.
+        commitSonrasiYayinla(rezervasyon.getSlot(), Islem.IPTAL_EDILDI);
+    }
+
+    private void commitSonrasiYayinla(Slot slot, Islem islem) {
+        long makineId = slot.getMakineId();
+        long camasirhaneId = makineDurumlari.camasirhaneIdGetir(makineId)
+                .orElseThrow(() -> bulunamadi("Makine"));
+        var olay = new RezervasyonDegisti(camasirhaneId, makineId, slot.getId(), islem);
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                olaylar.publishEvent(new SlotBosaldi(slotId));
+                if (olay.islem() == Islem.IPTAL_EDILDI) {
+                    olaylar.publishEvent(new SlotBosaldi(olay.slotId()));
+                }
+                olaylar.publishEvent(olay);
             }
         });
     }
