@@ -17,13 +17,16 @@ Content-Type: application/json
   "token": "<token>",
   "kullaniciId": 101,
   "rol": "OGRENCI",
-  "camasirhaneId": 1
+  "camasirhaneId": 1,
+  "kurumAdi": "Örnek Öğrenci Yurdu"
 }
 ```
 
 E-posta büyük ve küçük harf ayrımı olmadan aranır. Hatalı parola, bulunamayan hesap veya parola özeti olmayan hesap için `401 Unauthorized` döner. İstek alanları eksikse veya biçim doğrulamasından geçmezse `400 Bad Request` döner.
 
 `rol` değeri `OGRENCI`, `GOREVLI` veya `YONETICI` olabilir. Çamaşırhane, kullanıcının odasının bulunduğu bloktan gelir. Blokta birden fazla çamaşırhane varsa en küçük kimlik seçilir. Çamaşırhane bulunamazsa `camasirhaneId` değeri `null` olur. Örnek yönetici `103` odasızdır.
+
+`kurumAdi`, kullanıcının bağlı olduğu yurdun veya kurumun adıdır. Öğrencide oda, görevlide çamaşırhane, yöneticide doğrudan kurum bağlantısından bulunur.
 
 ## Kimliği kullanma
 
@@ -42,6 +45,8 @@ OturumKimligi kimlik = oturumServisi.kimlikGetir(authorization);
 kimlik.rolDogrula(KullaniciRolu.OGRENCI);
 long kullaniciId = kimlik.kullaniciId();
 ```
+
+`kimlik.yurtId()` yöneticinin kurum kimliğini verir, öğrenci ve görevlide `null` olur. Yöneticinin işlemlerini kendi kurumuyla sınırlamak için kullanın. Bu değer yalnızca sunucu içindedir, giriş yanıtında dönmez.
 
 `kimlik.rol()` oturum sahibinin rolünü verir. Yöneticiye özel işlerde `rolDogrula(KullaniciRolu.YONETICI)`, bakımda `rolDogrula(KullaniciRolu.GOREVLI, KullaniciRolu.YONETICI)` çağırın. `kimlikGetir` geçersiz, eksik veya süresi dolmuş token için `401`, `rolDogrula` yetkisiz rol için `403` üretir.
 

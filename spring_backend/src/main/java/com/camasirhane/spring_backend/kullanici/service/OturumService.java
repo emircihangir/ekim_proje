@@ -25,15 +25,16 @@ public class OturumService implements OturumSorgusu {
   private static final Pattern PAROLA_OZETI = Pattern.compile("[0-9a-f]{96}");
 
   private final KullaniciRepository kullanicilar;
-  private final Pbkdf2PasswordEncoder parolalar =
-      Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
-  private final String yedekParolaOzeti = parolalar.encode("");
+  private final Pbkdf2PasswordEncoder parolalar;
+  private final String yedekParolaOzeti;
   private final SecureRandom rastgele = new SecureRandom();
   private final Cache<String, OturumKimligi> oturumlar =
       Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(8)).maximumSize(10_000).build();
 
-  public OturumService(KullaniciRepository kullanicilar) {
+  public OturumService(KullaniciRepository kullanicilar, Pbkdf2PasswordEncoder parolalar) {
     this.kullanicilar = kullanicilar;
+    this.parolalar = parolalar;
+    this.yedekParolaOzeti = parolalar.encode("");
   }
 
   public OturumCevabi girisYap(String eposta, String sifre) {
@@ -48,14 +49,22 @@ public class OturumService implements OturumSorgusu {
 
     GirisKaydi kullanici = kayit.orElseThrow();
     var kimlik = new OturumKimligi(
-        kullanici.kullaniciId(), KullaniciRolu.valueOf(kullanici.rol()), kullanici.camasirhaneId());
+        kullanici.kullaniciId(),
+        KullaniciRolu.valueOf(kullanici.rol()),
+        kullanici.camasirhaneId(),
+        kullanici.yurtId());
 
     byte[] tokenVerisi = new byte[32];
     rastgele.nextBytes(tokenVerisi);
     String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenVerisi);
     oturumlar.put(token, kimlik);
 
-    return new OturumCevabi(token, kimlik.kullaniciId(), kimlik.rol().name(), kimlik.camasirhaneId());
+    return new OturumCevabi(
+        token,
+        kimlik.kullaniciId(),
+        kimlik.rol().name(),
+        kimlik.camasirhaneId(),
+        kullanici.kurumAdi());
   }
 
   @Override

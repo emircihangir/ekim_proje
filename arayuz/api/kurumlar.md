@@ -1,7 +1,5 @@
 # Kurum kaydı API'si
 
-> **Durum:** Bu uç nokta henüz yazılmadı. Belge, K2 görevinde uygulanacak sözleşmedir.
-
 Yönetici, yurdunu veya kurumunu ilk blok, oda ve çamaşırhanesiyle birlikte kaydeder. Çağrı oturum istemez.
 
 ## Kurum kaydet

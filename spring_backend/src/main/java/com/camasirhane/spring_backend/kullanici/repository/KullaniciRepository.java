@@ -1,11 +1,21 @@
 package com.camasirhane.spring_backend.kullanici.repository;
 
+import com.camasirhane.spring_backend.kullanici.KullaniciRolu;
+
+import java.sql.SQLException;
 import java.util.Optional;
+
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class KullaniciRepository {
+
+  /** PostgreSQL'in benzersizlik ihlali kodu. */
+  private static final String BENZERSIZLIK_IHLALI = "23505";
+
+  private static final String EPOSTA_KISITI = "uq_kullanici_eposta";
 
   private final JdbcClient jdbc;
 
@@ -16,13 +26,16 @@ public class KullaniciRepository {
   public Optional<GirisKaydi> epostayaGoreBul(String eposta) {
     return jdbc.sql(
             """
-            select k.id, r.ad as rol, k.sifre_hash,
+            select k.id, r.ad as rol, k.sifre_hash, k.yurt_id, y.ad as kurum_adi,
                    (select min(c.id)
                     from camasirhane c
                     where c.blok_id = o.blok_id) as camasirhane_id
             from kullanici k
             join rol r on r.id = k.rol_id
             left join oda o on o.id = k.oda_id
+            left join camasirhane gc on gc.id = k.camasirhane_id
+            left join blok b on b.id = coalesce(o.blok_id, gc.blok_id)
+            left join yurt y on y.id = coalesce(k.yurt_id, b.yurt_id)
             where lower(k.eposta) = lower(:eposta)
             """)
         .param("eposta", eposta)
@@ -31,9 +44,54 @@ public class KullaniciRepository {
                 rs.getLong("id"),
                 rs.getString("rol"),
                 rs.getObject("camasirhane_id", Long.class),
+                rs.getObject("yurt_id", Long.class),
+                rs.getString("kurum_adi"),
                 rs.getString("sifre_hash")))
         .optional();
   }
 
-  public record GirisKaydi(long kullaniciId, String rol, Long camasirhaneId, String sifreHash) {}
+  /**
+   * Yöneticiyi yalnızca kurumuna bağlı olarak ekler. Yinelenen e-postayı benzersiz indeks engeller,
+   * böylece aynı anda gelen iki istekten de yalnız biri kayıt oluşturur.
+   *
+   * @throws EpostaKayitliException e-posta başka bir hesapta kayıtlıysa
+   */
+  public long yoneticiEkle(
+      long yurtId, String ad, String soyad, String eposta, String sifreHash) {
+    try {
+      return jdbc.sql(
+              """
+              insert into kullanici (rol_id, yurt_id, ad, soyad, eposta, sifre_hash)
+              values ((select id from rol where ad = :rol), :yurtId, :ad, :soyad, :eposta, :sifreHash)
+              returning id
+              """)
+          .param("rol", KullaniciRolu.YONETICI.name())
+          .param("yurtId", yurtId)
+          .param("ad", ad)
+          .param("soyad", soyad)
+          .param("eposta", eposta)
+          .param("sifreHash", sifreHash)
+          .query(Long.class)
+          .single();
+    } catch (DataIntegrityViolationException hata) {
+      if (epostaKayitli(hata)) {
+        throw new EpostaKayitliException(hata);
+      }
+      throw hata;
+    }
+  }
+
+  private static boolean epostaKayitli(DataIntegrityViolationException hata) {
+    return hata.getMostSpecificCause() instanceof SQLException sql
+        && BENZERSIZLIK_IHLALI.equals(sql.getSQLState())
+        && sql.getMessage().contains(EPOSTA_KISITI);
+  }
+
+  public record GirisKaydi(
+      long kullaniciId,
+      String rol,
+      Long camasirhaneId,
+      Long yurtId,
+      String kurumAdi,
+      String sifreHash) {}
 }
