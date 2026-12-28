@@ -74,7 +74,7 @@ En yeni bildirim önce gelir, bildirim yoksa `[]` döner. Slot sonradan silinmi�
 
 ## Kuyruk demosu için öğrenci C
 
-Ortak demo verisinden sonra [ornek_kuyruk_verisi.sql](../../veri_tabani/ornek_kuyruk_verisi.sql) dosyasını bir kez çalıştırın. Öğrenci `104`, B ile aynı rolde ve odadadır.
+[Birleşik demo verisi](../../veri_tabani/ornek_veri.sql) öğrenci C'yi (`104`) B ile aynı odaya ekler. [ornek_kuyruk_verisi.sql](../../veri_tabani/ornek_kuyruk_verisi.sql) yalnızca C hesabının eksik olduğu eski demo kurulumlarında gereklidir.
 
 | Kimlik | E-posta | Yerel demo parolası |
 |---|---|---|
