@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../modeller/makine.dart';
 import '../ogrenci/ogrenci_sekmesi.dart';
 import '../ortak/arayuz_parcalari.dart';
 import '../ortak/durum_gorunumleri.dart';
+import '../ortak/tarih_bicimleyici.dart';
 import '../ortak/uygulama_temasi.dart';
 import '../oturum/giris_ekrani.dart';
 import '../rapor/yonetici_raporu_ekrani.dart';
@@ -24,7 +27,11 @@ class MakineListesiEkrani extends StatefulWidget {
 }
 
 class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
+  static const _sinirGecikmePayi = Duration(milliseconds: 200);
+
   List<Makine> _makineler = const [];
+  MakineListesiOzeti _durumOzeti = MakineListesiOzeti.bos();
+  Timer? _sinirZamanlayici;
   bool _yukleniyor = true;
   int? _arizaBildirilenMakineId;
   String? _hataMesaji;
@@ -40,6 +47,49 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
     });
   }
 
+  @override
+  void dispose() {
+    _sinirZamanlayici?.cancel();
+    super.dispose();
+  }
+
+  void _durumOzetiniGuncelle({
+    List<Makine>? makineler,
+    DateTime? referansZamani,
+  }) {
+    final guncelMakineler = makineler ?? _makineler;
+    _makineler = guncelMakineler;
+    _durumOzeti = MakineListesiOzeti.hesapla(
+      guncelMakineler,
+      referansZamani: referansZamani,
+    );
+    _sinirZamanlayicisiniPlanla();
+  }
+
+  void _sinirZamanlayicisiniPlanla() {
+    _sinirZamanlayici?.cancel();
+    _sinirZamanlayici = null;
+
+    final sonrakiSinir = _durumOzeti.sonrakiSinirZamani;
+    if (sonrakiSinir == null || !mounted) {
+      return;
+    }
+
+    final kalan = sonrakiSinir.difference(DateTime.now());
+    final bekleme = kalan.isNegative
+        ? _sinirGecikmePayi
+        : kalan + _sinirGecikmePayi;
+
+    _sinirZamanlayici = Timer(bekleme, () {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _durumOzetiniGuncelle();
+      });
+    });
+  }
+
   Future<void> _makineleriYukle() async {
     final oturum = widget.api.oturum;
     if (oturum == null) {
@@ -52,7 +102,7 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
     final camasirhaneId = oturum.camasirhaneId;
     if (camasirhaneId == null) {
       setState(() {
-        _makineler = const [];
+        _durumOzetiniGuncelle(makineler: const []);
         _yukleniyor = false;
         _hataMesaji = null;
         _baglantiHatasiMi = false;
@@ -72,7 +122,7 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
         return;
       }
       setState(() {
-        _makineler = liste;
+        _durumOzetiniGuncelle(makineler: liste);
         _yukleniyor = false;
       });
     } on ApiHatasi catch (hata) {
@@ -158,13 +208,17 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
     );
   }
 
-  Color _durumRengi(BuildContext context, String durum) {
+  Color _durumRengi(
+    BuildContext context,
+    MakineGorunumDurumu gorunumDurumu,
+  ) {
     final renkler = Theme.of(context).colorScheme;
-    return switch (durum) {
-      'BOS' => renkler.primary,
-      'CALISIYOR' => uyariRengi,
-      'ARIZALI' => renkler.error,
-      _ => renkler.onSurfaceVariant,
+    return switch (gorunumDurumu) {
+      MakineGorunumDurumu.bos => renkler.primary,
+      MakineGorunumDurumu.suAnRezerve => uyariRengi,
+      MakineGorunumDurumu.calisiyor => uyariRengi,
+      MakineGorunumDurumu.arizali => renkler.error,
+      MakineGorunumDurumu.diger => renkler.onSurfaceVariant,
     };
   }
 
@@ -172,11 +226,13 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => ekran));
   }
 
-  Widget _musaitlikPaneli(BuildContext context) {
+  Widget _musaitlikPaneli(
+    BuildContext context,
+    MakineListesiOzeti durumOzeti,
+  ) {
     final tema = Theme.of(context);
-    final bosMakineSayisi = _makineler
-        .where((makine) => makine.durum == 'BOS')
-        .length;
+    final bosMakineSayisi = durumOzeti.bosMakineSayisi;
+    final toplamMakineSayisi = durumOzeti.toplamMakineSayisi;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
@@ -213,9 +269,9 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    '$bosMakineSayisi / ${_makineler.length}',
+                    '$bosMakineSayisi / $toplamMakineSayisi',
                     semanticsLabel:
-                        '${_makineler.length} makineden $bosMakineSayisi tanesi boş',
+                        '$toplamMakineSayisi makineden $bosMakineSayisi tanesi boş',
                     style: tema.textTheme.headlineSmall?.copyWith(
                       color: const Color(0xFFF2FBF2),
                     ),
@@ -229,7 +285,51 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
     );
   }
 
-  Widget _makineKarti(BuildContext context, Makine makine) {
+  Widget _rezervasyonBilgisiSatiri(
+    BuildContext context,
+    MakineRezervasyonu rezervasyon, {
+    required DateTime referansZamani,
+    required bool suAnRezerveMi,
+  }) {
+    final tema = Theme.of(context);
+    final onEk = suAnRezerveMi ? 'Sonraki rezervasyon' : 'Yaklaşan rezervasyon';
+    final zamanMetni = TarihBicimleyici.etiketliTarihSaatAraligi(
+      rezervasyon.baslangic,
+      rezervasyon.bitis,
+      referansZamani: referansZamani,
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(
+            Icons.schedule_rounded,
+            size: 15,
+            color: tema.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            '$onEk: $zamanMetni',
+            style: tema.textTheme.bodySmall?.copyWith(
+              color: tema.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _makineKarti(
+    BuildContext context,
+    Makine makine,
+    MakineDurumOzeti ozet,
+    DateTime referansZamani,
+  ) {
     final tema = Theme.of(context);
     final arizaGonderiliyor = _arizaBildirilenMakineId == makine.id;
     final arizaBildirilebilir = widget.api.oturum?.ogrenciMi ?? false;
@@ -276,9 +376,19 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
                         ),
                         const SizedBox(height: 10),
                         DurumEtiketi(
-                          makine.durumEtiketi,
-                          renk: _durumRengi(context, makine.durum),
+                          ozet.durumEtiketi,
+                          renk: _durumRengi(context, ozet.gorunumDurumu),
                         ),
+                        if (ozet.sonrakiRezervasyon
+                            case final rezervasyon?) ...[
+                          const SizedBox(height: 8),
+                          _rezervasyonBilgisiSatiri(
+                            context,
+                            rezervasyon,
+                            referansZamani: referansZamani,
+                            suAnRezerveMi: ozet.suAnRezerveMi,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -362,12 +472,21 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
         padding: icerikBoslugu,
         itemCount: _makineler.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, index) => index == 0
-            ? Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: _musaitlikPaneli(context),
-              )
-            : _makineKarti(context, _makineler[index - 1]),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: _musaitlikPaneli(context, _durumOzeti),
+            );
+          }
+          final makine = _makineler[index - 1];
+          return _makineKarti(
+            context,
+            makine,
+            _durumOzeti.ozetGetir(makine),
+            _durumOzeti.referansZamani,
+          );
+        },
       ),
     );
   }

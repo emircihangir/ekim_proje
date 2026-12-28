@@ -16,10 +16,14 @@ class TarihBicimleyici {
   }
 
   /// Bugün / Yarın etiketi eklenmiş gün biçimi.
-  static String etiketliTarih(DateTime tarih) {
-    final bugun = gunBaslangici(DateTime.now());
+  static String etiketliTarih(DateTime tarih, {DateTime? referansZamani}) {
+    final bugun = gunBaslangici(referansZamani ?? DateTime.now());
     final secili = gunBaslangici(tarih);
-    final fark = secili.difference(bugun).inDays;
+    final fark = DateTime.utc(
+      secili.year,
+      secili.month,
+      secili.day,
+    ).difference(DateTime.utc(bugun.year, bugun.month, bugun.day)).inDays;
     final metin = ekranTarihi(secili);
     if (fark == 0) {
       return '$metin (Bugün)';
@@ -30,12 +34,25 @@ class TarihBicimleyici {
     return metin;
   }
 
+  /// Yerel saat (`SS:dd`).
+  static String saat(DateTime zaman) {
+    final yerel = zaman.toLocal();
+    return '${_ikiHane(yerel.hour)}:${_ikiHane(yerel.minute)}';
+  }
+
   /// Yerel saat aralığı (`SS:dd–SS:dd`).
   static String saatAraligi(DateTime baslangic, DateTime bitis) {
-    final b = baslangic.toLocal();
-    final s = bitis.toLocal();
-    return '${_ikiHane(b.hour)}:${_ikiHane(b.minute)}–'
-        '${_ikiHane(s.hour)}:${_ikiHane(s.minute)}';
+    return '${saat(baslangic)}–${saat(bitis)}';
+  }
+
+  /// Bugün / Yarın etiketli yerel tarih ve saat aralığı (`GG.AA.YYYY (Yarın) • SS:dd–SS:dd`).
+  static String etiketliTarihSaatAraligi(
+    DateTime baslangic,
+    DateTime bitis, {
+    DateTime? referansZamani,
+  }) {
+    final gun = etiketliTarih(baslangic, referansZamani: referansZamani);
+    return '$gun • ${saatAraligi(baslangic, bitis)}';
   }
 
   /// Yerel tarih ve saat aralığı (`GG.AA.YYYY • SS:dd–SS:dd`).
@@ -46,13 +63,13 @@ class TarihBicimleyici {
   /// Yerel tarih ve saat (`GG.AA.YYYY • SS:dd`).
   static String tarihSaat(DateTime zaman) {
     final yerel = zaman.toLocal();
-    return '${ekranTarihi(yerel)} • '
-        '${_ikiHane(yerel.hour)}:${_ikiHane(yerel.minute)}';
+    return '${ekranTarihi(yerel)} • ${saat(yerel)}';
   }
 
   /// Tarihin saat bilgisini sıfırlar.
   static DateTime gunBaslangici(DateTime tarih) {
-    return DateTime(tarih.year, tarih.month, tarih.day);
+    final yerel = tarih.toLocal();
+    return DateTime(yerel.year, yerel.month, yerel.day);
   }
 
   /// Demo verisiyle uyumlu varsayılan tarih: yarın.
