@@ -2,6 +2,7 @@ analyzer:
   exclude:
     - build/**
     - ios/**
+    - android/**
 linter:
   rules:
     - avoid_print

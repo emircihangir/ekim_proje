@@ -28,26 +28,44 @@ Sunucu adresi `API_BASE_URL` yapılandırma değişkeninden okunur (`lib/yapilan
 
 ## Kurulum ve Çalıştırma
 
-1. Platform klasörleri (`android/` vb.) yerel kopyanızda yoksa `arayuz/` dizininde bir kez oluşturun:
+1. `arayuz/` dizininde bağımlılıkları indirin:
 
 ```bash
 cd arayuz
-flutter create . --platforms=android
-```
-
-2. Bağımlılıkları indirin:
-
-```bash
 flutter pub get
 ```
 
-3. Android emülatöründe çalıştırın (Spring Boot yerel makinede `8080` portunda çalışıyor olmalıdır):
+2. Android emülatöründe çalıştırın (Spring Boot yerel makinede `8080` portunda çalışıyor olmalıdır):
 
 ```bash
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 ```
 
 > Android'de `http://` bağlantısı engellenirse `android/app/src/main/AndroidManifest.xml` içindeki `<application>` etiketine `android:usesCleartextTraffic="true"` ekleyin.
+
+## Yıka başlatıcı simgeleri
+
+Android ve iOS simgeleri depoda hazır. [Kaynak görseller](assets/launcher/README.md) değişirse `arayuz/` dizininde simgeleri yeniden üretin:
+
+```bash
+flutter pub get
+dart run flutter_launcher_icons
+sed -i '' 's/ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = AppIcon;/ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;/' ios/Runner.xcodeproj/project.pbxproj
+```
+
+Son komut, `flutter_launcher_icons` 0.14.4'ün macOS'ta yanlışlıkla değiştirdiği Xcode ayarını düzeltir.
+
+Üretim ayarları `pubspec.yaml` dosyasında. Android ön planındaki güvenli alan payı kaynak görselde hazır olduğu için ek kenar boşluğu uygulanmaz. Ana ekran adı Android'de `android/app/src/main/AndroidManifest.xml`, iOS'ta `ios/Runner/Info.plist` içinde tanımlıdır.
+
+I3 için Android APK dosyasını ve iOS simülatör uygulamasını oluşturun:
+
+```bash
+flutter analyze
+flutter build apk --debug
+flutter build ios --simulator --debug
+```
+
+Android çıktısı `build/app/outputs/flutter-apk/app-debug.apk`, iOS simülatör çıktısı `build/ios/iphonesimulator/Runner.app` yolundadır. Fiziksel iPhone için Xcode'da imzalama ekibini seçip `flutter run -d <cihazId>` komutunu kullanın.
 
 ## Yerel Demo Hesapları
 
