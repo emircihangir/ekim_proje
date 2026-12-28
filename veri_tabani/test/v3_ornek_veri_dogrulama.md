@@ -1,8 +1,8 @@
 # V3 — Örnek veri doğrulaması
 
-28 Aralık 2026'da `development` dalının `197a76e` commit'i ile, boş bir yerel veritabanında yapıldı. V2 (PR #55) bu sürümde vardır, **U2 henüz yoktur**.
+28 Aralık 2026'da `development` dalının `197a76e` commit'i ile, boş bir yerel veritabanında yapıldı. U2'nin bakım yetkisi kısmı (PR #57) birleşince giriş, makine ve slot `1001` kontrolleri `b34fcd8` ile yeni bir boş veritabanında tekrarlandı.
 
-**Durum:** Örnek veride hata bulunmadı. Bir kontrol açık: görevlinin çamaşırhanesi giriş yanıtında gelmiyor. U2 birleşince [bu kontrol](#u2-sonrası-yapılacak-kontrol) tekrarlanmalıdır.
+**Durum:** Örnek veride hata bulunmadı, planlanan kontrollerin hepsi geçti.
 
 ## Ortam ve yükleme
 
@@ -45,17 +45,15 @@ Parolalar [oturum.md](../../arayuz/api/oturum.md) belgesinden alındı. Sekiz he
 | E `107` | 3 / 3 | 3 | 3 | 9–12 |
 | F `108` | 4 / 4 | 4 | 4 | 13–16 |
 | Yönetici `103` | Yurt 1 | `null`, kurum "Örnek Öğrenci Yurdu" | Aynı | — |
-| Görevli `105` | Çamaşırhane 1 | 1 (U2 ile) | **`null`**, kurum "Örnek Öğrenci Yurdu" | — |
+| Görevli `105` | Çamaşırhane 1 | 1, kurum "Örnek Öğrenci Yurdu" | Aynı (`b34fcd8`) | — |
 
 - Her öğrenci, kendi dört makinesinin bugünkü ve yarınki boş saatlerini aldı. Sayılar SQL ile aynıdır.
 - A, B ve C yarın 10.00–11.00 aralığındaki `1001` slotunu boş gördü. Slot ayrılmadı.
 - C, D, E ve F `GET /api/rezervasyonlarim` çağrısında kendi tek rezervasyonunu gördü. A ve B'nin listesi boştur.
 
-## U2 sonrası yapılacak kontrol
+## Görevlinin çamaşırhanesi
 
-Görevlinin ataması veritabanında doğrudur (`kullanici.camasirhane_id = 1`). `KullaniciRepository.epostayaGoreBul` çamaşırhaneyi yalnız öğrencinin odasından bulduğu için giriş yanıtı `null` döner. Bu, örnek verinin değil, U2'nin işidir.
-
-U2 birleşince `gorevli@example.com` ile giriş yapın ve `camasirhaneId` değerinin `1` olduğunu doğrulayın.
+İlk denemede (`197a76e`) görevlinin giriş yanıtında `camasirhaneId` `null` geldi. Veritabanındaki atama doğruydu, sorgu çamaşırhaneyi yalnız öğrencinin odasından buluyordu. PR #57 bunu düzeltti. `b34fcd8` ile yapılan denemede değer `1` geldi.
 
 ## D1 ve D2 için notlar
 
