@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../kuyruk/kuyrugum_ekrani.dart';
@@ -41,11 +43,22 @@ class _BosSaatlerEkraniState extends State<BosSaatlerEkrani> {
   bool _baglantiHatasiMi = false;
   String? _uyariMesaji;
   final _yenileme = YenilemeSirasi();
+  StreamSubscription<int?>? _abonelik;
+  Timer? _akisZamanlayici;
 
   @override
   void initState() {
     super.initState();
     _seciliTarih = TarihBicimleyici.yarin();
+    _abonelik = widget.api.rezervasyonDegisiklikleri?.listen((makineId) {
+      if (makineId != null && makineId != widget.makine.id) return;
+      _akisZamanlayici ??= Timer(const Duration(milliseconds: 180), () {
+        _akisZamanlayici = null;
+        if (mounted && widget.api.girisYapildiMi) {
+          _slotlariYukle(uyariyiKoru: true);
+        }
+      });
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _slotlariYukle();
@@ -53,7 +66,16 @@ class _BosSaatlerEkraniState extends State<BosSaatlerEkrani> {
     });
   }
 
+  @override
+  void dispose() {
+    _abonelik?.cancel();
+    _akisZamanlayici?.cancel();
+    super.dispose();
+  }
+
   Future<void> _slotlariYukle({bool uyariyiKoru = false}) {
+    _akisZamanlayici?.cancel();
+    _akisZamanlayici = null;
     setState(() {
       _yukleniyor = _slotlar.isEmpty;
       _hataMesaji = null;
@@ -80,6 +102,10 @@ class _BosSaatlerEkraniState extends State<BosSaatlerEkrani> {
       }
       setState(() {
         _slotlar = liste;
+        if (liste.any((slot) => slot.id == _kuyrugaKatilinacakSlotId)) {
+          _kuyrugaKatilinacakSlotId = null;
+          _uyariMesaji = null;
+        }
         _hataMesaji = null;
         _yukleniyor = false;
       });

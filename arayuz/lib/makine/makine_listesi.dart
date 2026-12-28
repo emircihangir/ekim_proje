@@ -39,6 +39,8 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
   List<Makine> _makineler = const [];
   MakineListesiOzeti _durumOzeti = MakineListesiOzeti.bos();
   Timer? _sinirZamanlayici;
+  StreamSubscription<int?>? _abonelik;
+  Timer? _akisZamanlayici;
   bool _yukleniyor = true;
   int? _arizaBildirilenMakineId;
   String? _hataMesaji;
@@ -67,6 +69,16 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
   @override
   void initState() {
     super.initState();
+    _abonelik = widget.api.rezervasyonDegisiklikleri?.listen((_) {
+      // Sekme gizliyse dönüşte yapılan okuma değişiklikleri de kapsar.
+      if (!widget.sekmeEtkin) return;
+      _akisZamanlayici ??= Timer(const Duration(milliseconds: 180), () {
+        _akisZamanlayici = null;
+        if (mounted && widget.sekmeEtkin && widget.api.girisYapildiMi) {
+          _makineleriYukle();
+        }
+      });
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _makineleriYukle();
@@ -76,6 +88,8 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
 
   @override
   void dispose() {
+    _abonelik?.cancel();
+    _akisZamanlayici?.cancel();
     _sinirZamanlayici?.cancel();
     super.dispose();
   }
@@ -121,6 +135,8 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
 
   Future<void> _makineleriGetir() async {
     if (!mounted) return;
+    _akisZamanlayici?.cancel();
+    _akisZamanlayici = null;
     final oturum = widget.api.oturum;
     if (oturum == null) {
       _girisEkraninaDon(

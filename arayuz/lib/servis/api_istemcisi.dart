@@ -14,6 +14,7 @@ import '../modeller/slot.dart';
 import '../ortak/tarih_bicimleyici.dart';
 import '../yapilandirma/uygulama_yapilandirmasi.dart';
 import 'api_hatasi.dart';
+import 'rezervasyon_akisi.dart';
 
 /// Spring Boot backend uç noktalarıyla haberleşen istemci.
 ///
@@ -23,6 +24,28 @@ class ApiIstemcisi {
   final http.Client _http;
   String _tabanAdres;
   OturumBilgisi? _oturum;
+  RezervasyonAkisi? _akis;
+
+  Stream<int?>? get rezervasyonDegisiklikleri => _akis?.degisiklikler;
+
+  RezervasyonAkisi? akisiAc(void Function() giriseDon) {
+    final bilgi = _oturum;
+    final id = bilgi?.camasirhaneId;
+    if (bilgi == null || !bilgi.ogrenciMi || id == null) return null;
+    _akis?.kapat();
+    final akis = _akis = RezervasyonAkisi(
+      adres: _uri('/api/rezervasyonlar/akisi'),
+      token: bilgi.token,
+      camasirhaneId: id,
+      oturumBitti: () {
+        if (_oturum != bilgi) return;
+        cikisYap();
+        giriseDon();
+      },
+    );
+    unawaited(akis.baslat());
+    return akis;
+  }
   final Map<int, String> _makineAdlari = {};
   List<Makine> _sonMakineler = const [];
 
@@ -44,7 +67,8 @@ class ApiIstemcisi {
 
   void tabanAdresiGuncelle(String yeniAdres) {
     final temiz = UygulamaYapilandirmasi.adresiTemizle(yeniAdres);
-    if (temiz.isNotEmpty) {
+    if (temiz.isNotEmpty && temiz != _tabanAdres) {
+      cikisYap();
       _tabanAdres = temiz;
     }
   }
@@ -58,12 +82,15 @@ class ApiIstemcisi {
   }
 
   void cikisYap() {
+    _akis?.kapat();
+    _akis = null;
     _oturum = null;
     _makineAdlari.clear();
     _sonMakineler = const [];
   }
 
   void kapat() {
+    cikisYap();
     _http.close();
   }
 
@@ -90,9 +117,8 @@ class ApiIstemcisi {
     if (cevap.statusCode == 200) {
       final veri = _jsonNesneOku(cevap);
       final bilgi = OturumBilgisi.fromJson(veri, eposta: temizEposta);
+      cikisYap();
       _oturum = bilgi;
-      _makineAdlari.clear();
-      _sonMakineler = const [];
       return bilgi;
     }
 
@@ -565,7 +591,13 @@ class ApiIstemcisi {
     Future<http.Response> Function() cagri,
   ) async {
     try {
-      return await cagri().timeout(UygulamaYapilandirmasi.istekZamanAsimi);
+      final baslangicOturumu = _oturum;
+      final adres = _tabanAdres;
+      final cevap = await cagri().timeout(UygulamaYapilandirmasi.istekZamanAsimi);
+      if (_oturum != baslangicOturumu || adres != _tabanAdres) {
+        throw const ApiHatasi(mesaj: 'Oturum veya sunucu değişti.');
+      }
+      return cevap;
     } on ApiHatasi {
       rethrow;
     } on TimeoutException {
@@ -597,7 +629,7 @@ class ApiIstemcisi {
     required String varsayilanMesaj,
   }) {
     if (cevap.statusCode == 401) {
-      _oturum = null;
+      cikisYap();
       throw const ApiHatasi(
         mesaj: 'Oturum süresi doldu. Lütfen tekrar giriş yapın.',
         durumKodu: 401,

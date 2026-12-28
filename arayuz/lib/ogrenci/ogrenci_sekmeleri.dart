@@ -4,8 +4,10 @@ import '../bildirim/bildirimlerim_ekrani.dart';
 import '../kuyruk/kuyrugum_ekrani.dart';
 import '../makine/makine_listesi.dart';
 import '../ortak/uygulama_temasi.dart';
+import '../oturum/giris_ekrani.dart';
 import '../rezervasyon/rezervasyonlarim.dart';
 import '../servis/api_istemcisi.dart';
+import '../servis/rezervasyon_akisi.dart';
 import 'ogrenci_sekmesi.dart';
 
 class OgrenciSekmeleri extends StatefulWidget {
@@ -20,6 +22,32 @@ class OgrenciSekmeleri extends StatefulWidget {
 class _OgrenciSekmeleriState extends State<OgrenciSekmeleri> {
   OgrenciSekmesi _secili = OgrenciSekmesi.makineler;
   final _acilanSekmeler = {OgrenciSekmesi.makineler};
+  RezervasyonAkisi? _akis;
+
+  @override
+  void initState() {
+    super.initState();
+    _akis = widget.api.akisiAc(() {
+      if (!mounted) return;
+      final api = widget.api;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => GirisEkrani(
+            api: api,
+            baslangicUyarisi: 'Oturum süresi doldu. Lütfen tekrar giriş yapın.',
+          ),
+        ),
+        (_) => false,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _akis?.kapat();
+    super.dispose();
+  }
 
   void _sekmeSec(OgrenciSekmesi sekme) {
     if (!mounted || sekme == _secili) return;
