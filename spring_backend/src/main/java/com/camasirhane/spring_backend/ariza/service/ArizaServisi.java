@@ -46,6 +46,9 @@ public class ArizaServisi {
         var kimlik = oturumlar.kimlikGetir(authorization);
         kimlik.rolDogrula(KullaniciRolu.GOREVLI, KullaniciRolu.YONETICI);
 
+        var yer = kayitlar.yeriBul(arizaId);
+        kimlik.camasirhaneYetkisiDogrula(yer.camasirhaneId(), yer.yurtId());
+
         kayitlar.bakimKaydet(arizaId, kimlik.kullaniciId(), istek.aciklama())
                 .ifPresent(makineId -> makineDurumlari.bakimKapat(makineId, kimlik.kullaniciId()));
     }

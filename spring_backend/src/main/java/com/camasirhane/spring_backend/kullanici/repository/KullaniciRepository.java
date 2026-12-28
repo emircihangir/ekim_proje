@@ -27,9 +27,10 @@ public class KullaniciRepository {
     return jdbc.sql(
             """
             select k.id, r.ad as rol, k.sifre_hash, k.yurt_id, y.ad as kurum_adi,
-                   (select min(c.id)
-                    from camasirhane c
-                    where c.blok_id = o.blok_id) as camasirhane_id
+                   coalesce(k.camasirhane_id,
+                            (select min(c.id)
+                             from camasirhane c
+                             where c.blok_id = o.blok_id)) as camasirhane_id
             from kullanici k
             join rol r on r.id = k.rol_id
             left join oda o on o.id = k.oda_id

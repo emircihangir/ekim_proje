@@ -38,6 +38,21 @@ class JdbcArizaKayitlari implements ArizaKayitlari {
     }
 
     @Override
+    public ArizaYeri yeriBul(long arizaId) {
+        return jdbc.sql("""
+                select c.id as camasirhane_id, b.yurt_id
+                from ariza a
+                join makine m on m.id = a.makine_id
+                join camasirhane c on c.id = m.camasirhane_id
+                join blok b on b.id = c.blok_id
+                where a.id = :arizaId""")
+                .param("arizaId", arizaId)
+                .query((rs, satir) -> new ArizaYeri(rs.getLong("camasirhane_id"), rs.getLong("yurt_id")))
+                .optional()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Arıza bulunamadı."));
+    }
+
+    @Override
     public OptionalLong bakimKaydet(long arizaId, long gorevliId, String aciklama) {
         // Satır kilitlenir: aynı arıza için eşzamanlı ikinci bakım isteği bu noktada bekler.
         // Prosedür olmayan arızada hata fırlattığı için varlık kontrolü 404 üretmek üzere burada yapılır.
