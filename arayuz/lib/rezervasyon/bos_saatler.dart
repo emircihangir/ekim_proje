@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../kuyruk/kuyrugum_ekrani.dart';
@@ -8,6 +10,7 @@ import '../ortak/arayuz_parcalari.dart';
 import '../ortak/durum_gorunumleri.dart';
 import '../ortak/uygulama_temasi.dart';
 import '../ortak/tarih_bicimleyici.dart';
+import '../ortak/yenileme_sirasi.dart';
 import '../oturum/giris_ekrani.dart';
 import '../servis/api_hatasi.dart';
 import '../servis/api_istemcisi.dart';
@@ -39,11 +42,23 @@ class _BosSaatlerEkraniState extends State<BosSaatlerEkrani> {
   String? _hataMesaji;
   bool _baglantiHatasiMi = false;
   String? _uyariMesaji;
+  final _yenileme = YenilemeSirasi();
+  StreamSubscription<int?>? _abonelik;
+  Timer? _akisZamanlayici;
 
   @override
   void initState() {
     super.initState();
     _seciliTarih = TarihBicimleyici.yarin();
+    _abonelik = widget.api.rezervasyonDegisiklikleri?.listen((makineId) {
+      if (makineId != null && makineId != widget.makine.id) return;
+      _akisZamanlayici ??= Timer(const Duration(milliseconds: 180), () {
+        _akisZamanlayici = null;
+        if (mounted && widget.api.girisYapildiMi) {
+          _slotlariYukle(uyariyiKoru: true);
+        }
+      });
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _slotlariYukle();
@@ -51,9 +66,18 @@ class _BosSaatlerEkraniState extends State<BosSaatlerEkrani> {
     });
   }
 
-  Future<void> _slotlariYukle({bool uyariyiKoru = false}) async {
+  @override
+  void dispose() {
+    _abonelik?.cancel();
+    _akisZamanlayici?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _slotlariYukle({bool uyariyiKoru = false}) {
+    _akisZamanlayici?.cancel();
+    _akisZamanlayici = null;
     setState(() {
-      _yukleniyor = true;
+      _yukleniyor = _slotlar.isEmpty;
       _hataMesaji = null;
       _baglantiHatasiMi = false;
       if (!uyariyiKoru) {
@@ -62,16 +86,27 @@ class _BosSaatlerEkraniState extends State<BosSaatlerEkrani> {
       }
     });
 
+    return _yenileme.yenile(_slotlariGetir);
+  }
+
+  Future<void> _slotlariGetir() async {
+    if (!mounted || !widget.api.girisYapildiMi) return;
+    final tarih = _seciliTarih;
     try {
       final liste = await widget.api.bosSlotlariGetir(
         makineId: widget.makine.id,
-        tarih: _seciliTarih,
+        tarih: tarih,
       );
-      if (!mounted) {
+      if (!mounted || tarih != _seciliTarih || _yenileme.bekliyor) {
         return;
       }
       setState(() {
         _slotlar = liste;
+        if (liste.any((slot) => slot.id == _kuyrugaKatilinacakSlotId)) {
+          _kuyrugaKatilinacakSlotId = null;
+          _uyariMesaji = null;
+        }
+        _hataMesaji = null;
         _yukleniyor = false;
       });
     } on ApiHatasi catch (hata) {
@@ -82,6 +117,7 @@ class _BosSaatlerEkraniState extends State<BosSaatlerEkrani> {
         _girisEkraninaDon(hata.mesaj);
         return;
       }
+      if (tarih != _seciliTarih || _yenileme.bekliyor) return;
       setState(() {
         _yukleniyor = false;
         _hataMesaji = hata.mesaj;
@@ -92,6 +128,7 @@ class _BosSaatlerEkraniState extends State<BosSaatlerEkrani> {
 
   Future<void> _tarihDegistir(DateTime yeniTarih) async {
     setState(() {
+      _slotlar = const [];
       _seciliTarih = TarihBicimleyici.gunBaslangici(yeniTarih);
     });
     await _slotlariYukle();
@@ -133,12 +170,17 @@ class _BosSaatlerEkraniState extends State<BosSaatlerEkrani> {
         );
       if (_ogrenciSekmesineDon(OgrenciSekmesi.rezervasyonlar)) return;
 
-      Navigator.pushReplacement(
+      // Sekmesiz akışta makine listesinin beklediği rota, rezervasyonlar
+      // kapandıktan sonra tamamlansın.
+      await Navigator.push<void>(
         context,
         MaterialPageRoute(
           builder: (_) => RezervasyonlarimEkrani(api: widget.api),
         ),
       );
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context);
+      }
     } on ApiHatasi catch (hata) {
       if (!mounted) {
         return;
