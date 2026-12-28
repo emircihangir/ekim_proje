@@ -8,6 +8,7 @@ import '../ortak/arayuz_parcalari.dart';
 import '../ortak/durum_gorunumleri.dart';
 import '../ortak/tarih_bicimleyici.dart';
 import '../ortak/uygulama_temasi.dart';
+import '../ortak/yenileme_sirasi.dart';
 import '../oturum/giris_ekrani.dart';
 import '../rapor/yonetici_raporu_ekrani.dart';
 import '../rezervasyon/bos_saatler.dart';
@@ -19,8 +20,14 @@ export '../modeller/makine.dart';
 class MakineListesiEkrani extends StatefulWidget {
   final ApiIstemcisi api;
   final ValueChanged<OgrenciSekmesi>? onSekmeSec;
+  final bool sekmeEtkin;
 
-  const MakineListesiEkrani({super.key, required this.api, this.onSekmeSec});
+  const MakineListesiEkrani({
+    super.key,
+    required this.api,
+    this.onSekmeSec,
+    this.sekmeEtkin = true,
+  });
 
   @override
   State<MakineListesiEkrani> createState() => _MakineListesiEkraniState();
@@ -36,6 +43,26 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
   int? _arizaBildirilenMakineId;
   String? _hataMesaji;
   bool _baglantiHatasiMi = false;
+  final _yenileme = YenilemeSirasi();
+
+  @override
+  void didUpdateWidget(covariant MakineListesiEkrani oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.sekmeEtkin && widget.sekmeEtkin) {
+      _donusteYenile();
+    }
+  }
+
+  void _donusteYenile() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          widget.sekmeEtkin &&
+          widget.api.girisYapildiMi &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        _makineleriYukle();
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -90,7 +117,10 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
     });
   }
 
-  Future<void> _makineleriYukle() async {
+  Future<void> _makineleriYukle() => _yenileme.yenile(_makineleriGetir);
+
+  Future<void> _makineleriGetir() async {
+    if (!mounted) return;
     final oturum = widget.api.oturum;
     if (oturum == null) {
       _girisEkraninaDon(
@@ -111,14 +141,14 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
     }
 
     setState(() {
-      _yukleniyor = true;
+      _yukleniyor = _makineler.isEmpty;
       _hataMesaji = null;
       _baglantiHatasiMi = false;
     });
 
     try {
       final liste = await widget.api.makineleriGetir(camasirhaneId);
-      if (!mounted) {
+      if (!mounted || widget.api.oturum != oturum || _yenileme.bekliyor) {
         return;
       }
       setState(() {
@@ -208,10 +238,7 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
     );
   }
 
-  Color _durumRengi(
-    BuildContext context,
-    MakineGorunumDurumu gorunumDurumu,
-  ) {
+  Color _durumRengi(BuildContext context, MakineGorunumDurumu gorunumDurumu) {
     final renkler = Theme.of(context).colorScheme;
     return switch (gorunumDurumu) {
       MakineGorunumDurumu.bos => renkler.primary,
@@ -226,10 +253,7 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => ekran));
   }
 
-  Widget _musaitlikPaneli(
-    BuildContext context,
-    MakineListesiOzeti durumOzeti,
-  ) {
+  Widget _musaitlikPaneli(BuildContext context, MakineListesiOzeti durumOzeti) {
     final tema = Theme.of(context);
     final bosMakineSayisi = durumOzeti.bosMakineSayisi;
     final toplamMakineSayisi = durumOzeti.toplamMakineSayisi;
@@ -334,14 +358,18 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
     final arizaGonderiliyor = _arizaBildirilenMakineId == makine.id;
     final arizaBildirilebilir = widget.api.oturum?.ogrenciMi ?? false;
 
-    void bosSaatleriAc() {
-      _sayfayiAc(
-        BosSaatlerEkrani(
-          api: widget.api,
-          makine: makine,
-          onSekmeSec: widget.onSekmeSec,
+    Future<void> bosSaatleriAc() async {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => BosSaatlerEkrani(
+            api: widget.api,
+            makine: makine,
+            onSekmeSec: widget.onSekmeSec,
+          ),
         ),
       );
+      if (mounted) _donusteYenile();
     }
 
     return Card(

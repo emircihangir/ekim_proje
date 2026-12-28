@@ -41,6 +41,7 @@ class _OgrenciSekmeleriState extends State<OgrenciSekmeleri> {
         child: switch (sekme) {
           OgrenciSekmesi.makineler => MakineListesiEkrani(
             api: api,
+            sekmeEtkin: etkin,
             onSekmeSec: _sekmeSec,
           ),
           OgrenciSekmesi.rezervasyonlar => RezervasyonlarimEkrani(
