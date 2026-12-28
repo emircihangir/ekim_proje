@@ -4,6 +4,7 @@ class OturumBilgisi {
   final String rol;
   final int? camasirhaneId;
   final String eposta;
+  final String? kurumAdi;
 
   const OturumBilgisi({
     required this.token,
@@ -11,6 +12,7 @@ class OturumBilgisi {
     required this.rol,
     required this.camasirhaneId,
     required this.eposta,
+    this.kurumAdi,
   });
 
   bool get ogrenciMi => rol == 'OGRENCI';
@@ -31,6 +33,7 @@ class OturumBilgisi {
       camasirhaneId:
           camasirhaneDegeri == null ? null : (camasirhaneDegeri as num).toInt(),
       eposta: eposta,
+      kurumAdi: json['kurumAdi'] as String?,
     );
   }
 }

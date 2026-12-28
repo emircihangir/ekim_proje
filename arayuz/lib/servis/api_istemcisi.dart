@@ -16,6 +16,8 @@ import '../yapilandirma/uygulama_yapilandirmasi.dart';
 import 'api_hatasi.dart';
 import 'rezervasyon_akisi.dart';
 
+part 'kayit_istekleri.dart';
+
 /// Spring Boot backend uç noktalarıyla haberleşen istemci.
 ///
 /// Giriş sonrası alınan Bearer token'ı saklar ve tüm kimlik doğrulamalı

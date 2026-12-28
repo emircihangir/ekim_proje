@@ -7,6 +7,7 @@ import '../ortak/uygulama_temasi.dart';
 import '../oturum/giris_ekrani.dart';
 import '../servis/api_hatasi.dart';
 import '../servis/api_istemcisi.dart';
+import 'davet_ekrani.dart';
 
 class YoneticiRaporuEkrani extends StatefulWidget {
   final ApiIstemcisi api;
@@ -246,8 +247,26 @@ class _YoneticiRaporuEkraniState extends State<YoneticiRaporuEkrani> {
       ),
       body: EkranAlani(
         baslik: 'Yönetici raporu',
-        aciklama: widget.api.oturum?.eposta,
-        icerik: _icerikOlustur(context),
+        aciklama: widget.api.oturum?.kurumAdi ?? widget.api.oturum?.eposta,
+        icerik: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: FilledButton.icon(
+                onPressed: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DavetEkrani(api: widget.api),
+                  ),
+                ),
+                icon: const Icon(Icons.person_add_alt_1_outlined),
+                label: const Text('Davet oluştur'),
+              ),
+            ),
+            Expanded(child: _icerikOlustur(context)),
+          ],
+        ),
       ),
     );
   }

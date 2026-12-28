@@ -8,6 +8,7 @@ import '../rapor/yonetici_raporu_ekrani.dart';
 import '../servis/api_hatasi.dart';
 import '../servis/api_istemcisi.dart';
 import '../yapilandirma/uygulama_yapilandirmasi.dart';
+import 'kayit_ekrani.dart';
 
 class GirisEkrani extends StatefulWidget {
   final ApiIstemcisi api;
@@ -92,6 +93,27 @@ class _GirisEkraniState extends State<GirisEkrani> {
     }
   }
 
+  Future<void> _kayitAc() async {
+    final api = widget.api;
+    final eposta = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => KayitEkrani(api: api)),
+    );
+    if (!mounted || eposta == null) return;
+    setState(() {
+      _epostaDenetleyici.text = eposta;
+      _sifreDenetleyici.clear();
+      _sifreGizli = true;
+      _hataMesaji = null;
+      _baglantiHatasiMi = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('E-posta adresiniz hazır. Şifrenizle giriş yapın.'),
+      ),
+    );
+  }
+
   Future<void> _sunucuAdresiDuzenle() async {
     final yeniAdres = await showDialog<String>(
       context: context,
@@ -120,7 +142,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Yurt hesabınızla oturum açın.',
+            'Kurum hesabınızla oturum açın.',
             style: tema.textTheme.bodyMedium?.copyWith(
               color: renkler.onSurfaceVariant,
             ),
@@ -228,7 +250,12 @@ class _GirisEkraniState extends State<GirisEkrani> {
                     ],
                   ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _yukleniyor ? null : _kayitAc,
+            icon: const Icon(Icons.business_outlined),
+            label: const Text('Kurum kaydı'),
+          ),
           const Divider(),
           const SizedBox(height: 4),
           Row(
