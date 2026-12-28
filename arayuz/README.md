@@ -67,6 +67,8 @@ flutter build ios --simulator --debug
 
 Android çıktısı `build/app/outputs/flutter-apk/app-debug.apk`, iOS simülatör çıktısı `build/ios/iphonesimulator/Runner.app` yolundadır. Fiziksel iPhone için Xcode'da imzalama ekibini seçip `flutter run -d <cihazId>` komutunu kullanın.
 
+Ad ve simgenin cihazlardaki kontrol sonuçları [I3 doğrulama raporunda](docs/i3_simge_dogrulama/README.md).
+
 ## Yerel Demo Hesapları
 
 | Kullanıcı | E-posta | Parola |
