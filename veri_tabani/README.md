@@ -16,9 +16,11 @@ Her dosyayı bir kez çalıştırın. Mevcut bir kurulumda yalnızca günlük ra
 
 ### Kurulumu kontrol etme
 
-Demo verisi bir çamaşırhane, iki makine, iki öğrenci, bir yönetici, bir ceza türü ve `SIRA_GELDI` bildirim türünü ekler. İlk makine için 1001 numaralı slotu, dosyayı çalıştırdığınız günün ertesi günü Türkiye saatiyle 10.00–11.00 arasına açar.
+Demo verisi iki yurt, dört çamaşırhane, 16 makine, altı öğrenci, bir yönetici ve bir görevli ekler. Öğrenci C de bu veriye dahildir. [ornek_kuyruk_verisi.sql](ornek_kuyruk_verisi.sql) yalnızca C hesabı eksik olan eski demo kurulumlarında kullanılır.
 
-Query Tool'da aşağıdaki sorguyu çalıştırın. Sonuçta iki makine görmelisiniz. Demo verisi rezervasyon içermediği için her iki makinenin aktif rezervasyon sayısı 0 olmalıdır.
+Yükleme gününe ve ertesi güne Türkiye saatiyle 08.00–22.00 arasında her makine için 60 dakikalık slotlar açılır. Makine `1` için `1001` numaralı slot ertesi gün 10.00–11.00 arasındadır ve boş kalır. Dört çamaşırhanenin her birinde ertesi günün açılış saatine bir örnek rezervasyon eklenir.
+
+Query Tool'da aşağıdaki sorguyu çalıştırın. 16 sonuç içinde makine `3`, `5`, `9` ve `13` için aktif rezervasyon sayısı 1, diğer makineler için 0 olmalıdır.
 
 ```sql
 SELECT makine_id, aktif_rezervasyon_sayisi
@@ -49,7 +51,7 @@ Mevcut bir kurulumda bu son tetikleyiciyi eklemek için PostgreSQL 14 ve üzeri 
 
 ### Materyalize görünüm (Materialized View)
 
-[`gunluk_makine_rezervasyon_ozeti`](sql/04_kuyruk_ceza_rapor.sql#L50) her makine ve gün için aktif ve iptal edilmiş rezervasyon sayılarını ayrı ayrı saklar. Gün, slotun Türkiye saatiyle başladığı tarihtir. Yalnızca rezervasyon bulunan günler listelenir. Bu yüzden ilk kurulumda günlük rapor boştur.
+[`gunluk_makine_rezervasyon_ozeti`](sql/04_kuyruk_ceza_rapor.sql#L50) her makine ve gün için aktif ve iptal edilmiş rezervasyon sayılarını ayrı ayrı saklar. Gün, slotun Türkiye saatiyle başladığı tarihtir. Yalnızca rezervasyon bulunan günler listelenir. Demo rezervasyonlarını ilk kez görmek için günlük raporu yenileyin.
 
 ## Günlük raporu yenileme ve görüntüleme
 

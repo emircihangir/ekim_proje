@@ -52,12 +52,17 @@ long kullaniciId = kimlik.kullaniciId();
 
 ## Yerel demo kullanıcıları
 
-SQL 01'in ardından [ornek_ortak_veri.sql](../../veri_tabani/ornek_ortak_veri.sql) dosyasını yükleyin. Birleşik demo verisinde `101`, `102` ve `103` için aynı `sifre_hash` değerlerini kullanın.
+Tam demo için boş bir veritabanına önce [schema.sql](../../veri_tabani/schema.sql), sonra [ornek_veri.sql](../../veri_tabani/ornek_veri.sql) yükleyin. Yalnız A, B ve yönetici hesaplarına ihtiyaç duyulan eski örneklerde SQL 01'in ardından [ornek_ortak_veri.sql](../../veri_tabani/ornek_ortak_veri.sql) kullanılabilir.
 
-| Kimlik | E-posta | Yerel demo parolası | Rol |
-| --- | --- | --- | --- |
-| 101 | `ogrenci.a@example.com` | `DemoOgrenciA2026!` | `OGRENCI` |
-| 102 | `ogrenci.b@example.com` | `DemoOgrenciB2026!` | `OGRENCI` |
-| 103 | `yonetici@example.com` | `DemoYonetici2026!` | `YONETICI` |
+| Kimlik | E-posta | Yerel demo parolası | Rol | Veritabanı ataması |
+| --- | --- | --- | --- | --- |
+| 101 | `ogrenci.a@example.com` | `DemoOgrenciA2026!` | `OGRENCI` | Oda 1 |
+| 102 | `ogrenci.b@example.com` | `DemoOgrenciB2026!` | `OGRENCI` | Oda 1 |
+| 103 | `yonetici@example.com` | `DemoYonetici2026!` | `YONETICI` | Yurt 1 |
+| 104 | `ogrenci.c@example.com` | `DemoOgrenciC2026!` | `OGRENCI` | Oda 1 |
+| 105 | `gorevli@example.com` | `DemoGorevli2026!` | `GOREVLI` | Çamaşırhane 1 |
+| 106 | `ogrenci.d@example.com` | `DemoOgrenciD2026!` | `OGRENCI` | Oda 2 |
+| 107 | `ogrenci.e@example.com` | `DemoOgrenciE2026!` | `OGRENCI` | Oda 3 |
+| 108 | `ogrenci.f@example.com` | `DemoOgrenciF2026!` | `OGRENCI` | Oda 4 |
 
 Yeni bir örnek hesap için `Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8().encode(parola)` çıktısını `sifre_hash` alanına yazın. Biçim, 16 bayt rastgele tuz ve 32 bayt PBKDF2-HMAC-SHA256 özetini bu sırayla içeren 96 karakterlik küçük harfli onaltılık dizidir. Türetme 310.000 yineleme kullanır.

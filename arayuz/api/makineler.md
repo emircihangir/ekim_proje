@@ -4,6 +4,8 @@
 
 `200 OK`
 
+Aşağıdaki örnek, `1001` ayrıldıktan sonra yanıtın ilk iki makinesini gösterir.
+
 ```json
 [
   {
@@ -33,8 +35,8 @@ Makinesi olmayan bir çamaşırhane için `200 OK` ve `[]` döner. `camasirhaneI
 
 Boş bir yerel veritabanına `veri_tabani/schema.sql` ve `veri_tabani/ornek_veri.sql` dosyalarını sırayla yükleyin. Örnek veri, makine `1` için ertesi gün 10.00–11.00 aralığında boş `1001` slotunu oluşturur.
 
-1. `GET /api/makineler?camasirhaneId=1` çağrısında iki makinenin de `rezervasyonlar` alanı `[]` olmalıdır.
-2. [Rezervasyon API'sindeki](rezervasyon.md) öğrenci oturumu ile `1001` slotunu ayırın. Aynı makine listeleme isteğinde makine `1` için bir rezervasyon ve `BOS` durumu görünmelidir. Makine `2` için dizi boş kalmalıdır.
+1. `GET /api/makineler?camasirhaneId=1` dört makine döndürmelidir. Makine `1` için `rezervasyonlar` boş, makine `3` için ertesi günün açılış saatinde bir örnek rezervasyon olmalıdır.
+2. [Rezervasyon API'sindeki](rezervasyon.md) öğrenci oturumu ile `1001` slotunu ayırın. Aynı istekte makine `1` için rezervasyon ve `BOS` durumu görünmelidir.
 3. Oluşturulan rezervasyonu iptal edin. Makine `1` için `rezervasyonlar` yeniden `[]` olmalıdır.
 
-Bu örnek veride `camasirhaneId=2` ile yapılan listeleme `[]` döner.
+Bu örnek veride makinesi olmayan bir çamaşırhane kimliğiyle (örneğin `99`) yapılan listeleme `[]` döner.
