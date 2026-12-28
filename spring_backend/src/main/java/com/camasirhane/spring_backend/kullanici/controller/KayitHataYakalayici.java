@@ -1,6 +1,8 @@
 package com.camasirhane.spring_backend.kullanici.controller;
 
 import com.camasirhane.spring_backend.kullanici.repository.EpostaKayitliException;
+import com.camasirhane.spring_backend.kullanici.service.GecersizIstekException;
+import com.camasirhane.spring_backend.kullanici.service.OdaDoluException;
 
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
@@ -21,7 +23,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * kapsar, diğer uç noktalar Spring'in varsayılan gövdesini döner. Yeni kayıt controller'ları bu
  * listeye eklenir.
  */
-@RestControllerAdvice(assignableTypes = {KurumController.class})
+@RestControllerAdvice(
+    assignableTypes = {KurumController.class, DavetController.class, OgrenciController.class})
 public class KayitHataYakalayici {
 
   /** Birden fazla alan hatalıysa istekteki sıraya göre ilkinin mesajı döner. */
@@ -48,10 +51,22 @@ public class KayitHataYakalayici {
     return Map.of("mesaj", "İstek gövdesi geçerli bir JSON değil veya bir alanın türü yanlış.");
   }
 
+  @ExceptionHandler(GecersizIstekException.class)
+  @ResponseStatus(HttpStatus.BAD_REQUEST)
+  public Map<String, String> gecersizIstek(GecersizIstekException hata) {
+    return Map.of("mesaj", hata.getMessage());
+  }
+
   @ExceptionHandler(EpostaKayitliException.class)
   @ResponseStatus(HttpStatus.CONFLICT)
   public Map<String, String> epostaKayitli() {
     return Map.of(
         "kod", EpostaKayitliException.KOD, "mesaj", "Bu e-posta adresi zaten kayıtlı.");
+  }
+
+  @ExceptionHandler(OdaDoluException.class)
+  @ResponseStatus(HttpStatus.CONFLICT)
+  public Map<String, String> odaDolu() {
+    return Map.of("kod", OdaDoluException.KOD, "mesaj", "Bu odada boş yer yok.");
   }
 }

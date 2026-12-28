@@ -1,6 +1,6 @@
 # Davet ve kayıt API'si
 
-> **Durum:** Bu uç noktalar henüz yazılmadı. Belge, U1 ve U2 görevlerinde uygulanacak sözleşmedir.
+> **Durum:** `POST /api/gorevliler` henüz yazılmadı. Belge, U2 görevinde uygulanacak sözleşmedir.
 
 Yönetici bir oda veya çamaşırhane için davet kodu üretir. Öğrenci veya görevli bu kodla kendi hesabını açar.
 
@@ -58,6 +58,8 @@ Görevli daveti:
   "sonKullanim": "2026-12-28T14:30:00+03:00"
 }
 ```
+
+Kod, `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` alfabesinden 16 karakterdir ve dörderli gruplar halinde tireyle ayrılır, örneğin `ABCD-EFGH-JKLM-NPQR`. Karışmaması için `I`, `O`, `0` ve `1` kullanılmaz. Kod yazılırken tire, boşluk ve harf büyüklüğü önemsizdir.
 
 Kod 24 saat geçerlidir ve bir kez kullanılabilir. Veritabanında yalnızca SHA-256 özeti saklandığı için kod bu cevaptan sonra tekrar gösterilemez.
 

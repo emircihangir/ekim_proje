@@ -3,6 +3,7 @@ package com.camasirhane.spring_backend.kullanici.repository;
 import com.camasirhane.spring_backend.kullanici.KullaniciRolu;
 
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -52,22 +53,51 @@ public class KullaniciRepository {
   }
 
   /**
-   * Yöneticiyi yalnızca kurumuna bağlı olarak ekler. Yinelenen e-postayı benzersiz indeks engeller,
-   * böylece aynı anda gelen iki istekten de yalnız biri kayıt oluşturur.
+   * Yöneticiyi yalnızca kurumuna bağlı olarak ekler.
    *
    * @throws EpostaKayitliException e-posta başka bir hesapta kayıtlıysa
    */
   public long yoneticiEkle(
       long yurtId, String ad, String soyad, String eposta, String sifreHash) {
+    return ekle(KullaniciRolu.YONETICI, null, null, yurtId, ad, soyad, eposta, sifreHash);
+  }
+
+  /**
+   * Öğrenciyi yalnızca odasına bağlı olarak ekler.
+   *
+   * @throws EpostaKayitliException e-posta başka bir hesapta kayıtlıysa
+   */
+  public long ogrenciEkle(
+      long odaId, String ad, String soyad, String eposta, String sifreHash) {
+    return ekle(KullaniciRolu.OGRENCI, odaId, null, null, ad, soyad, eposta, sifreHash);
+  }
+
+  /**
+   * Yinelenen e-postayı benzersiz indeks engeller, böylece aynı anda gelen iki istekten de yalnız
+   * biri kayıt oluşturur.
+   */
+  private long ekle(
+      KullaniciRolu rol,
+      Long odaId,
+      Long camasirhaneId,
+      Long yurtId,
+      String ad,
+      String soyad,
+      String eposta,
+      String sifreHash) {
     try {
       return jdbc.sql(
               """
-              insert into kullanici (rol_id, yurt_id, ad, soyad, eposta, sifre_hash)
-              values ((select id from rol where ad = :rol), :yurtId, :ad, :soyad, :eposta, :sifreHash)
+              insert into kullanici
+                (rol_id, oda_id, camasirhane_id, yurt_id, ad, soyad, eposta, sifre_hash)
+              values ((select id from rol where ad = :rol), :odaId, :camasirhaneId, :yurtId,
+                      :ad, :soyad, :eposta, :sifreHash)
               returning id
               """)
-          .param("rol", KullaniciRolu.YONETICI.name())
-          .param("yurtId", yurtId)
+          .param("rol", rol.name())
+          .param("odaId", odaId, Types.BIGINT)
+          .param("camasirhaneId", camasirhaneId, Types.BIGINT)
+          .param("yurtId", yurtId, Types.BIGINT)
           .param("ad", ad)
           .param("soyad", soyad)
           .param("eposta", eposta)
