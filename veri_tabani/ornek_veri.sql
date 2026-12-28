@@ -3,16 +3,30 @@
 begin;
 
 insert into public.yurt (id, tur, ad, adres, kapasite)
-values (1, 'YURT', 'Örnek Öğrenci Yurdu', 'Örnek Kampüs', 120);
+values
+    (1, 'YURT', 'Örnek Öğrenci Yurdu', 'Örnek Kampüs', 120),
+    (2, 'YURT', 'Kuzey Öğrenci Yurdu', 'Kuzey Kampüs', 160);
 
 insert into public.blok (id, yurt_id, ad, kat_sayisi)
-values (1, 1, 'A Blok', 3);
+values
+    (1, 1, 'A Blok', 3),
+    (2, 1, 'B Blok', 3),
+    (3, 2, 'A Blok', 4),
+    (4, 2, 'B Blok', 4);
 
 insert into public.oda (id, blok_id, oda_no, kat, kapasite)
-values (1, 1, '101', 1, 2);
+values
+    (1, 1, '101', 1, 3),
+    (2, 2, '201', 2, 3),
+    (3, 3, '101', 1, 3),
+    (4, 4, '201', 2, 3);
 
 insert into public.camasirhane (id, blok_id, ad, kat, acilis_saati, kapanis_saati)
-values (1, 1, 'A Blok Çamaşırhanesi', 0, '08:00', '22:00');
+values
+    (1, 1, 'A Blok Çamaşırhanesi', 0, '08:00', '22:00'),
+    (2, 2, 'B Blok Çamaşırhanesi', 0, '08:00', '22:00'),
+    (3, 3, 'Kuzey A Blok Çamaşırhanesi', 0, '08:00', '22:00'),
+    (4, 4, 'Kuzey B Blok Çamaşırhanesi', 0, '08:00', '22:00');
 
 insert into public.rol (id, ad)
 values (1, 'OGRENCI'), (2, 'GOREVLI'), (3, 'YONETICI');
@@ -31,7 +45,23 @@ insert into public.makine_turu (id, ad, kapasite_kg, varsayilan_sure_dk, slot_su
 values (1, 'CAMASIR', 8, 45, 60), (2, 'KURUTMA', 8, 40, 60);
 
 insert into public.makine (id, camasirhane_id, makine_turu_id, kod)
-values (1, 1, 1, 'CM-01'), (2, 1, 2, 'KM-01');
+values
+    (1, 1, 1, 'CM-01'),
+    (2, 1, 2, 'KM-01'),
+    (3, 1, 1, 'CM-02'),
+    (4, 1, 2, 'KM-02'),
+    (5, 2, 1, 'CM-03'),
+    (6, 2, 2, 'KM-03'),
+    (7, 2, 1, 'CM-04'),
+    (8, 2, 2, 'KM-04'),
+    (9, 3, 1, 'CM-05'),
+    (10, 3, 2, 'KM-05'),
+    (11, 3, 1, 'CM-06'),
+    (12, 3, 2, 'KM-06'),
+    (13, 4, 1, 'CM-07'),
+    (14, 4, 2, 'KM-07'),
+    (15, 4, 1, 'CM-08'),
+    (16, 4, 2, 'KM-08');
 
 with demo_gunu as (
     select (current_timestamp at time zone 'Europe/Istanbul')::date + 1 as tarih
@@ -49,13 +79,13 @@ insert into public.bildirim_turu (kod, ad)
 values ('SIRA_GELDI', 'Sıra Geldi');
 
 -- Bir sonraki üretilen kimlik, sabit demo kimliklerinden sonra gelir.
-alter table public.yurt alter column id restart with 2;
-alter table public.blok alter column id restart with 2;
-alter table public.oda alter column id restart with 2;
-alter table public.camasirhane alter column id restart with 2;
+alter table public.yurt alter column id restart with 3;
+alter table public.blok alter column id restart with 5;
+alter table public.oda alter column id restart with 5;
+alter table public.camasirhane alter column id restart with 5;
 alter table public.kullanici alter column id restart with 104;
 alter table public.makine_turu alter column id restart with 3;
-alter table public.makine alter column id restart with 3;
+alter table public.makine alter column id restart with 17;
 alter table public.slot alter column id restart with 1002;
 
 commit;
