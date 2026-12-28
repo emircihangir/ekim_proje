@@ -372,7 +372,7 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
   ) {
     final tema = Theme.of(context);
     final arizaGonderiliyor = _arizaBildirilenMakineId == makine.id;
-    final arizaBildirilebilir = widget.api.oturum?.ogrenciMi ?? false;
+    final ogrenci = widget.api.oturum?.ogrenciMi ?? false;
 
     Future<void> bosSaatleriAc() async {
       await Navigator.push<void>(
@@ -393,7 +393,7 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
-            onTap: bosSaatleriAc,
+            onTap: ogrenci ? bosSaatleriAc : null,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -440,19 +440,19 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
               ),
             ),
           ),
-          const Divider(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                TextButton.icon(
-                  onPressed: bosSaatleriAc,
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-                  iconAlignment: IconAlignment.end,
-                  label: const Text('Boş saatleri gör'),
-                ),
-                if (arizaBildirilebilir)
+          if (ogrenci) ...[
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  TextButton.icon(
+                    onPressed: bosSaatleriAc,
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+                    iconAlignment: IconAlignment.end,
+                    label: const Text('Boş saatleri gör'),
+                  ),
                   TextButton.icon(
                     style: TextButton.styleFrom(
                       foregroundColor: tema.colorScheme.onSurfaceVariant,
@@ -472,9 +472,10 @@ class _MakineListesiEkraniState extends State<MakineListesiEkrani> {
                         : const Icon(Icons.flag_outlined, size: 17),
                     label: Text(makine.arizaliMi ? 'Arızalı' : 'Arıza bildir'),
                   ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

@@ -93,11 +93,13 @@ class _GirisEkraniState extends State<GirisEkrani> {
     }
   }
 
-  Future<void> _kayitAc() async {
+  Future<void> _kayitAc(KayitTuru tur) async {
     final api = widget.api;
     final eposta = await Navigator.push<String>(
       context,
-      MaterialPageRoute(builder: (_) => KayitEkrani(api: api)),
+      MaterialPageRoute(
+        builder: (_) => KayitEkrani(api: api, tur: tur),
+      ),
     );
     if (!mounted || eposta == null) return;
     setState(() {
@@ -251,10 +253,17 @@ class _GirisEkraniState extends State<GirisEkrani> {
                   ),
           ),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _yukleniyor ? null : _kayitAc,
-            icon: const Icon(Icons.business_outlined),
-            label: const Text('Kurum kaydı'),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final tur in KayitTuru.values)
+                OutlinedButton(
+                  onPressed: _yukleniyor ? null : () => _kayitAc(tur),
+                  child: Text(tur.baslik),
+                ),
+            ],
           ),
           const Divider(),
           const SizedBox(height: 4),

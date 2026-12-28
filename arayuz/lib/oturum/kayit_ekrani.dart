@@ -4,10 +4,20 @@ import '../ortak/arayuz_parcalari.dart';
 import '../servis/api_hatasi.dart';
 import '../servis/api_istemcisi.dart';
 
+enum KayitTuru {
+  ogrenci('Öğrenci kaydı'),
+  gorevli('Görevli kaydı'),
+  kurum('Kurum kaydı');
+
+  const KayitTuru(this.baslik);
+  final String baslik;
+}
+
 class KayitEkrani extends StatefulWidget {
   final ApiIstemcisi api;
+  final KayitTuru tur;
 
-  const KayitEkrani({super.key, required this.api});
+  const KayitEkrani({super.key, required this.api, required this.tur});
 
   @override
   State<KayitEkrani> createState() => _KayitEkraniState();
@@ -20,6 +30,7 @@ class _KayitEkraniState extends State<KayitEkrani> {
   bool _gonderiliyor = false;
   bool _gizle = true;
   ApiHatasi? _hata;
+  bool get _kurum => widget.tur == KayitTuru.kurum;
 
   @override
   void dispose() {
@@ -40,19 +51,30 @@ class _KayitEkraniState extends State<KayitEkrani> {
     });
     try {
       final eposta = _oku('eposta');
-      await widget.api.kurumKaydet({
-        'tur': _tur,
-        'ad': _oku('ad'),
-        'adres': _oku('adres'),
-        'kapasite': int.parse(_oku('kapasite')),
-        'yoneticiAd': _oku('yoneticiAd'),
-        'yoneticiSoyad': _oku('yoneticiSoyad'),
-        'eposta': eposta,
-        'sifre': _alanlar['sifre']!.text,
-        'blokAdi': _oku('blokAdi'),
-        'odaNo': _oku('odaNo'),
-        'camasirhaneAdi': _oku('camasirhaneAdi'),
-      });
+      if (_kurum) {
+        await widget.api.kurumKaydet({
+          'tur': _tur,
+          'ad': _oku('ad'),
+          'adres': _oku('adres'),
+          'kapasite': int.parse(_oku('kapasite')),
+          'yoneticiAd': _oku('yoneticiAd'),
+          'yoneticiSoyad': _oku('yoneticiSoyad'),
+          'eposta': eposta,
+          'sifre': _alanlar['sifre']!.text,
+          'blokAdi': _oku('blokAdi'),
+          'odaNo': _oku('odaNo'),
+          'camasirhaneAdi': _oku('camasirhaneAdi'),
+        });
+      } else {
+        await widget.api.davetleKaydet(
+          ogrenci: widget.tur == KayitTuru.ogrenci,
+          ad: _oku('ad'),
+          soyad: _oku('soyad'),
+          eposta: eposta,
+          sifre: _alanlar['sifre']!.text,
+          davetKodu: _oku('davetKodu'),
+        );
+      }
       if (mounted) Navigator.pop(context, eposta);
     } on ApiHatasi catch (hata) {
       if (mounted) setState(() => _hata = hata);
@@ -69,7 +91,7 @@ class _KayitEkraniState extends State<KayitEkrani> {
         controller: _alanlar.putIfAbsent(ad, TextEditingController.new),
         enabled: !_gonderiliyor,
         obscureText: sifre && _gizle,
-        enableSuggestions: !sifre,
+        enableSuggestions: !sifre && ad != 'davetKodu',
         autocorrect: false,
         keyboardType: klavye,
         textInputAction: ad == 'tekrar'
@@ -95,6 +117,12 @@ class _KayitEkraniState extends State<KayitEkrani> {
         validator: (deger) {
           final metin = (deger ?? '').trim();
           if (metin.isEmpty) return 'Bu alanı doldurun.';
+          if (ad == 'davetKodu' &&
+              !RegExp(r'^[A-HJ-NP-Z2-9]{16}$').hasMatch(
+                metin.toUpperCase().replaceAll(RegExp(r'[\s-]'), ''),
+              )) {
+            return 'Davet kodundaki 16 harf ve rakamı kontrol edin.';
+          }
           if (sinir != null && metin.length > sinir)
             return 'En fazla $sinir karakter girin.';
           if (ad == 'kapasite') {
@@ -138,37 +166,48 @@ class _KayitEkraniState extends State<KayitEkrani> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const EkranBasligi(
-                      'Kurum kaydı',
-                      aciklama:
-                          'İlk bloğu ve yönetici hesabını birlikte oluşturun.',
+                    EkranBasligi(
+                      widget.tur.baslik,
+                      aciklama: _kurum
+                          ? 'İlk bloğu ve yönetici hesabını birlikte oluşturun.'
+                          : 'Kurum yöneticinizin bu rol için verdiği davet kodunu kullanın.',
                     ),
                     const SizedBox(height: 20),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: 'YURT', label: Text('Yurt')),
-                        ButtonSegment(value: 'KURUM', label: Text('Kurum')),
-                      ],
-                      selected: {_tur},
-                      onSelectionChanged: _gonderiliyor
-                          ? null
-                          : (s) => setState(() => _tur = s.first),
-                    ),
-                    const SizedBox(height: 18),
-                    _alan('ad', 'Kurum adı', sinir: 150),
-                    _alan(
-                      'adres',
-                      'Adres',
-                      klavye: TextInputType.streetAddress,
-                    ),
-                    _alan('kapasite', 'Kapasite', klavye: TextInputType.number),
-                    _baslik('İlk blok'),
-                    _alan('blokAdi', 'Blok adı', sinir: 50),
-                    _alan('odaNo', 'Oda numarası', sinir: 20),
-                    _alan('camasirhaneAdi', 'Çamaşırhane adı', sinir: 100),
-                    _baslik('Yönetici hesabı'),
-                    _alan('yoneticiAd', 'Yönetici adı', sinir: 100),
-                    _alan('yoneticiSoyad', 'Yönetici soyadı', sinir: 100),
+                    if (_kurum) ...[
+                      SegmentedButton<String>(
+                        segments: const [
+                          ButtonSegment(value: 'YURT', label: Text('Yurt')),
+                          ButtonSegment(value: 'KURUM', label: Text('Kurum')),
+                        ],
+                        selected: {_tur},
+                        onSelectionChanged: _gonderiliyor
+                            ? null
+                            : (s) => setState(() => _tur = s.first),
+                      ),
+                      const SizedBox(height: 18),
+                      _alan('ad', 'Kurum adı', sinir: 150),
+                      _alan(
+                        'adres',
+                        'Adres',
+                        klavye: TextInputType.streetAddress,
+                      ),
+                      _alan(
+                        'kapasite',
+                        'Kapasite',
+                        klavye: TextInputType.number,
+                      ),
+                      _baslik('İlk blok'),
+                      _alan('blokAdi', 'Blok adı', sinir: 50),
+                      _alan('odaNo', 'Oda numarası', sinir: 20),
+                      _alan('camasirhaneAdi', 'Çamaşırhane adı', sinir: 100),
+                      _baslik('Yönetici hesabı'),
+                      _alan('yoneticiAd', 'Yönetici adı', sinir: 100),
+                      _alan('yoneticiSoyad', 'Yönetici soyadı', sinir: 100),
+                    ] else ...[
+                      _alan('davetKodu', 'Davet kodu'),
+                      _alan('ad', 'Ad', sinir: 100),
+                      _alan('soyad', 'Soyad', sinir: 100),
+                    ],
                     _alan(
                       'eposta',
                       'E-posta',
@@ -198,7 +237,11 @@ class _KayitEkraniState extends State<KayitEkrani> {
                     FilledButton(
                       onPressed: _gonderiliyor ? null : _kaydet,
                       child: Text(
-                        _gonderiliyor ? 'Kaydediliyor…' : 'Kurumu kaydet',
+                        _gonderiliyor
+                            ? 'Kaydediliyor…'
+                            : _kurum
+                            ? 'Kurumu kaydet'
+                            : 'Hesap oluştur',
                       ),
                     ),
                   ],

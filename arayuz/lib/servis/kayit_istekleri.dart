@@ -8,6 +8,23 @@ typedef DavetHedefleri = ({
 typedef Davet = ({String kod, DateTime sonKullanim});
 
 extension KayitIstekleri on ApiIstemcisi {
+  Future<void> davetleKaydet({
+    required bool ogrenci,
+    required String ad,
+    required String soyad,
+    required String eposta,
+    required String sifre,
+    required String davetKodu,
+  }) async {
+    await _kayitGonder(ogrenci ? '/api/ogrenciler' : '/api/gorevliler', {
+      'ad': ad,
+      'soyad': soyad,
+      'eposta': eposta,
+      'sifre': sifre,
+      'davetKodu': davetKodu,
+    });
+  }
+
   Future<void> kurumKaydet(Map<String, Object> alanlar) async {
     await _kayitGonder('/api/kurumlar', alanlar);
   }
@@ -29,6 +46,7 @@ extension KayitIstekleri on ApiIstemcisi {
       final hata = _jsonNesneOku(cevap);
       final kod = hata['kod'] as String?;
       final mesaj = switch (kod) {
+        _ when hata['mesaj'] == 'Davet kodu geçersiz veya süresi dolmuş.' => 'Davet kodunu ve seçtiğiniz rolü kontrol edin. Kod kullanılmış veya süresi dolmuş olabilir.',
         'EPOSTA_KAYITLI' => 'Bu e-posta zaten kayıtlı. Giriş yapabilirsiniz.',
         'ODA_DOLU' =>
           'Odada boş yer yok. Yöneticinizden başka bir oda için davet isteyin.',
