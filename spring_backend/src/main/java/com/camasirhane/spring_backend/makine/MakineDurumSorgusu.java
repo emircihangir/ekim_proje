@@ -29,6 +29,10 @@ public class MakineDurumSorgusu {
     return durum(makineRepository.findById(makineId));
   }
 
+  public Optional<Long> camasirhaneIdGetir(long makineId) {
+    return makineRepository.camasirhaneIdGetir(makineId);
+  }
+
   @Transactional(propagation = Propagation.MANDATORY)
   public Sonuc rezervasyonIcinKilitle(long makineId) {
     return durum(makineRepository.rezervasyonIcinKilitle(makineId));
